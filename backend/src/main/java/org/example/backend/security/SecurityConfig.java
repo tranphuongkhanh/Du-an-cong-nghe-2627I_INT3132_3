@@ -95,6 +95,12 @@ public class SecurityConfig {
                         ).permitAll()
                         // Callback thanh toán
                         .requestMatchers("/payments/callback/**").permitAll()
+                        // Swagger UI & OpenAPI Docs
+                        .requestMatchers(
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html"
+                        ).permitAll()
                         // Error endpoint
                         .requestMatchers("/error").permitAll()
                         // Yêu cầu xác thực với tất cả các endpoint khác
