@@ -28,7 +28,7 @@ public class Doctor {
     private Specialty specialty;
 
     @Column(name = "experience_years")
-    private Integer experienceYears;
+    private Short experienceYears;
 
     @Column(name = "bio", columnDefinition = "TEXT")
     private String bio;

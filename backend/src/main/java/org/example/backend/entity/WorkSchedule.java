@@ -35,7 +35,7 @@ public class WorkSchedule {
 
     @Column(name = "slot_minutes", nullable = false)
     @Builder.Default
-    private Integer slotMinutes = 30;
+    private Short slotMinutes = 30;
 
     @Column(name = "is_day_off", nullable = false)
     @Builder.Default

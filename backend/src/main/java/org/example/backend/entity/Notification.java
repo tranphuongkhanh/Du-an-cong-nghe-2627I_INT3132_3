@@ -50,7 +50,7 @@ public class Notification {
 
     @Column(name = "retry_count", nullable = false)
     @Builder.Default
-    private Integer retryCount = 0;
+    private Short retryCount = 0;
 
     @Column(name = "scheduled_at")
     private Instant scheduledAt;

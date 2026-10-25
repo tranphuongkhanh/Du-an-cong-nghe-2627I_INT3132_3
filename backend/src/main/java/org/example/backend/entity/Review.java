@@ -27,7 +27,7 @@ public class Review {
     private Doctor doctor;
 
     @Column(name = "rating", nullable = false)
-    private Integer rating;
+    private Short rating;
 
     @Column(name = "comment", columnDefinition = "TEXT")
     private String comment;
