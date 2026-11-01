@@ -89,8 +89,11 @@ public class SecurityConfig {
                         ).permitAll()
                         // Public Lookup Endpoints
                         .requestMatchers(HttpMethod.GET,
+                                "/specialties",
                                 "/specialties/**",
+                                "/services",
                                 "/services/**",
+                                "/doctors",
                                 "/doctors/**"
                         ).permitAll()
                         // Callback thanh toán
@@ -103,6 +106,8 @@ public class SecurityConfig {
                         ).permitAll()
                         // Error endpoint
                         .requestMatchers("/error").permitAll()
+                        // Admin endpoints
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
                         // Yêu cầu xác thực với tất cả các endpoint khác
                         .anyRequest().authenticated()
                 );
