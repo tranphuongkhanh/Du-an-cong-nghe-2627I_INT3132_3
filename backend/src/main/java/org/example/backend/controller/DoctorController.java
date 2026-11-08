@@ -23,7 +23,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/doctors")
 @RequiredArgsConstructor
-@Tag(name = "2. Tra cứu Bác sĩ (Công khai)", description = "Các API công khai tìm kiếm bác sĩ, xem chi tiết hồ sơ nghề nghiệp, slot khám trống và đánh giá")
+@Tag(name = "Tra cứu Bác sĩ (Public)", description = "Các API công khai tìm kiếm bác sĩ, xem chi tiết hồ sơ nghề nghiệp, slot khám trống và đánh giá")
 public class DoctorController {
 
     private final DoctorService doctorService;
