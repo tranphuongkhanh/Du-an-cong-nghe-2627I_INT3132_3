@@ -20,8 +20,8 @@ public class CreateStaffRequest {
     private String email;
 
     @NotBlank(message = "Số điện thoại không được để trống")
-    @Pattern(regexp = "^\\+[0-9]{8,15}$", message = "Số điện thoại phải có định dạng quốc tế, ví dụ +84912345678")
-    @Schema(description = "Số điện thoại liên hệ", example = "+84912345678")
+    @Pattern(regexp = "^0[0-9]{8,11}$", message = "Số điện thoại phải bắt đầu bằng 0, gồm 9 đến 12 chữ số")
+    @Schema(description = "Số điện thoại liên hệ", example = "0912345678")
     private String phone;
 
     @NotBlank(message = "Mật khẩu không được để trống")

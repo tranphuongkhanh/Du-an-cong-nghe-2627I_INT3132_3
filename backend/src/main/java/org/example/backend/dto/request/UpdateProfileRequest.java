@@ -18,6 +18,6 @@ public class UpdateProfileRequest {
     @Email(message = "Email không hợp lệ")
     private String email;
 
-    @Pattern(regexp = "^\\+[0-9]{8,15}$", message = "Số điện thoại phải có định dạng quốc tế, ví dụ +84901234567")
+    @Pattern(regexp = "^$|^0[0-9]{8,11}$", message = "Số điện thoại phải bắt đầu bằng 0, gồm 9 đến 12 chữ số")
     private String phone;
 }

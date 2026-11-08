@@ -27,7 +27,7 @@ public class DoctorResponse {
     @Schema(description = "Email liên hệ", example = "doctor.a@hospital.com")
     private String email;
 
-    @Schema(description = "Số điện thoại", example = "+84912345678")
+    @Schema(description = "Số điện thoại", example = "0912345678")
     private String phone;
 
     @Schema(description = "ID chuyên khoa", example = "2")

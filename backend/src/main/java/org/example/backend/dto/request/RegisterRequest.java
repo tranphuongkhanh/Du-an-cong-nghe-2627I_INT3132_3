@@ -21,7 +21,7 @@ public class RegisterRequest {
     private String email;
 
     @NotBlank(message = "Số điện thoại không được để trống")
-    @Pattern(regexp = "^\\+[0-9]{8,15}$", message = "Số điện thoại phải có định dạng quốc tế, ví dụ +84901234567")
+    @Pattern(regexp = "^0[0-9]{8,11}$", message = "Số điện thoại phải bắt đầu bằng 0, gồm 9 đến 12 chữ số")
     private String phone;
 
     @NotBlank(message = "Họ và tên không được để trống")
