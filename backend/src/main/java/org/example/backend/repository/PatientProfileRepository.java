@@ -14,4 +14,11 @@ public interface PatientProfileRepository extends JpaRepository<PatientProfile, 
     Optional<PatientProfile> findByAccountIdAndRelationship(Long accountId, RelationshipType relationship);
 
     List<PatientProfile> findAllByAccountId(Long accountId);
+
+    List<PatientProfile> findAllByAccountIdOrderByIdAsc(Long accountId);
+
+    Optional<PatientProfile> findByIdAndAccountId(Long id, Long accountId);
+
+    boolean existsByAccountIdAndRelationship(Long accountId, RelationshipType relationship);
 }
+
