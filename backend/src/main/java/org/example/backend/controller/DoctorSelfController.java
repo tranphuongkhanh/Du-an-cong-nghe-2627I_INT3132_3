@@ -1,0 +1,90 @@
+package org.example.backend.controller;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.example.backend.dto.request.CreateWorkScheduleRequest;
+import org.example.backend.dto.request.DayOffRequest;
+import org.example.backend.dto.request.UpdateDoctorProfessionalRequest;
+import org.example.backend.dto.request.UpdateWorkScheduleRequest;
+import org.example.backend.dto.response.ApiResponse;
+import org.example.backend.dto.response.DayOffResponse;
+import org.example.backend.dto.response.DoctorResponse;
+import org.example.backend.dto.response.WorkScheduleResponse;
+import org.example.backend.security.UserPrincipal;
+import org.example.backend.service.DoctorScheduleService;
+import org.example.backend.service.DoctorService;
+import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.*;
+
+import java.time.LocalDate;
+import java.util.List;
+
+@RestController
+@RequiredArgsConstructor
+@PreAuthorize("hasRole('DOCTOR')")
+@SecurityRequirement(name = "BearerAuth")
+@Tag(name = "Bác sĩ", description = "Hồ sơ nghề nghiệp và lịch làm việc của bác sĩ hiện tại")
+public class DoctorSelfController {
+    private final DoctorService doctorService;
+    private final DoctorScheduleService scheduleService;
+
+    @GetMapping("/doctor/me")
+    @Operation(summary = "Xem hồ sơ nghề nghiệp của tôi")
+    public ResponseEntity<ApiResponse<DoctorResponse>> getMyProfile(@AuthenticationPrincipal UserPrincipal principal) {
+        return ResponseEntity.ok(ApiResponse.success(doctorService.getMyProfessionalProfile(principal.getId())));
+    }
+
+    @PutMapping("/doctor/me")
+    @Operation(summary = "Cập nhật hồ sơ nghề nghiệp")
+    public ResponseEntity<ApiResponse<DoctorResponse>> updateMyProfile(@AuthenticationPrincipal UserPrincipal principal,
+            @Valid @RequestBody UpdateDoctorProfessionalRequest request) {
+        return ResponseEntity.ok(ApiResponse.success("Cập nhật hồ sơ nghề nghiệp thành công",
+                doctorService.updateMyProfessionalProfile(principal.getId(), request)));
+    }
+
+    @GetMapping("/doctor/schedules")
+    @Operation(summary = "Danh sách ca làm việc")
+    public ResponseEntity<ApiResponse<List<WorkScheduleResponse>>> listSchedules(@AuthenticationPrincipal UserPrincipal principal,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
+        return ResponseEntity.ok(ApiResponse.success(scheduleService.list(principal.getId(), from, to)));
+    }
+
+    @PostMapping("/doctor/schedules")
+    @Operation(summary = "Đăng ký ca làm việc và sinh slot")
+    public ResponseEntity<ApiResponse<WorkScheduleResponse>> createSchedule(@AuthenticationPrincipal UserPrincipal principal,
+            @Valid @RequestBody CreateWorkScheduleRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success("Đăng ký ca làm việc thành công",
+                scheduleService.create(principal.getId(), request)));
+    }
+
+    @PutMapping("/doctor/schedules/{id}")
+    @Operation(summary = "Cập nhật ca làm việc")
+    public ResponseEntity<ApiResponse<WorkScheduleResponse>> updateSchedule(@AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long id, @Valid @RequestBody UpdateWorkScheduleRequest request) {
+        return ResponseEntity.ok(ApiResponse.success("Cập nhật ca làm việc thành công",
+                scheduleService.update(principal.getId(), id, request)));
+    }
+
+    @DeleteMapping("/doctor/schedules/{id}")
+    @Operation(summary = "Xóa ca làm việc")
+    public ResponseEntity<ApiResponse<Void>> deleteSchedule(@AuthenticationPrincipal UserPrincipal principal, @PathVariable Long id) {
+        scheduleService.delete(principal.getId(), id);
+        return ResponseEntity.ok(ApiResponse.message("Xóa ca làm việc thành công"));
+    }
+
+    @PostMapping("/doctor/schedules/day-off")
+    @Operation(summary = "Đăng ký ngày nghỉ")
+    public ResponseEntity<ApiResponse<DayOffResponse>> dayOff(@AuthenticationPrincipal UserPrincipal principal,
+            @Valid @RequestBody DayOffRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success("Đăng ký ngày nghỉ thành công",
+                scheduleService.dayOff(principal.getId(), request)));
+    }
+}

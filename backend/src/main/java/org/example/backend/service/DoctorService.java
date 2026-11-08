@@ -2,6 +2,7 @@ package org.example.backend.service;
 
 import org.example.backend.dto.request.CreateDoctorRequest;
 import org.example.backend.dto.request.UpdateDoctorRequest;
+import org.example.backend.dto.request.UpdateDoctorProfessionalRequest;
 import org.example.backend.dto.response.DoctorResponse;
 import org.example.backend.dto.response.ReviewResponse;
 import org.example.backend.dto.response.TimeSlotResponse;
@@ -18,6 +19,10 @@ public interface DoctorService {
     List<DoctorResponse> getAllDoctors(Long specialtyId, String keyword, Boolean active);
 
     DoctorResponse getDoctorById(Long id);
+
+    DoctorResponse getMyProfessionalProfile(Long accountId);
+
+    DoctorResponse updateMyProfessionalProfile(Long accountId, UpdateDoctorProfessionalRequest request);
 
     DoctorResponse updateDoctor(Long id, UpdateDoctorRequest request);
 

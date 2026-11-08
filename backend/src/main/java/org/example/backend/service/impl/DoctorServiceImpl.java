@@ -3,6 +3,7 @@ package org.example.backend.service.impl;
 import lombok.RequiredArgsConstructor;
 import org.example.backend.dto.request.CreateDoctorRequest;
 import org.example.backend.dto.request.UpdateDoctorRequest;
+import org.example.backend.dto.request.UpdateDoctorProfessionalRequest;
 import org.example.backend.dto.response.DoctorResponse;
 import org.example.backend.dto.response.ReviewResponse;
 import org.example.backend.dto.response.TimeSlotResponse;
@@ -142,6 +143,28 @@ public class DoctorServiceImpl implements DoctorService {
         Doctor doctor = doctorRepository.findByIdWithDetails(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bác sĩ với ID: " + id));
         return DoctorResponse.fromEntity(doctor);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DoctorResponse getMyProfessionalProfile(Long accountId) {
+        Doctor doctor = doctorRepository.findByAccountIdWithDetails(accountId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hồ sơ bác sĩ"));
+        return DoctorResponse.fromEntity(doctor);
+    }
+
+    @Override
+    @Transactional
+    public DoctorResponse updateMyProfessionalProfile(Long accountId, UpdateDoctorProfessionalRequest request) {
+        Doctor doctor = doctorRepository.findByAccountIdWithDetails(accountId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hồ sơ bác sĩ"));
+        Specialty specialty = specialtyRepository.findByIdAndActiveTrue(request.getSpecialtyId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy chuyên khoa đang hoạt động"));
+        doctor.setSpecialty(specialty);
+        doctor.setExperienceYears(request.getExperienceYears());
+        doctor.setBio(request.getBio());
+        doctor.setAvatarUrl(request.getAvatarUrl());
+        return DoctorResponse.fromEntity(doctorRepository.save(doctor));
     }
 
     @Override

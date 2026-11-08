@@ -20,6 +20,10 @@ public interface TimeSlotRepository extends JpaRepository<TimeSlot, Long> {
     @Query("SELECT t FROM TimeSlot t JOIN FETCH t.doctor d JOIN FETCH d.account WHERE t.id = :id")
     Optional<TimeSlot> findByIdForUpdate(@Param("id") Long id);
 
+    List<TimeSlot> findAllByScheduleIdOrderByStartTimeAsc(Long scheduleId);
+
+    void deleteAllByScheduleId(Long scheduleId);
+
     @Query("SELECT t FROM TimeSlot t JOIN FETCH t.doctor d JOIN FETCH d.account JOIN FETCH d.specialty " +
            "WHERE d.id = :doctorId " +
            "AND t.status = :status " +
