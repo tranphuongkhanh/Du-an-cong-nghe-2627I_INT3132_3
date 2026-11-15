@@ -17,6 +17,15 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     boolean existsBySlotScheduleId(Long scheduleId);
 
+    @Query("SELECT a FROM Appointment a JOIN FETCH a.patientProfile JOIN FETCH a.doctor d JOIN FETCH d.account JOIN FETCH a.service JOIN FETCH a.slot WHERE a.id = :id")
+    Optional<Appointment> findForReception(@Param("id") Long id);
+
+    @Query("SELECT COALESCE(MAX(a.queueNumber), 0) FROM Appointment a WHERE a.doctor.id = :doctorId AND a.slot.startTime >= :fromTime AND a.slot.startTime < :toTime")
+    Integer findMaxQueueNumber(@Param("doctorId") Long doctorId, @Param("fromTime") Instant fromTime, @Param("toTime") Instant toTime);
+
+    @Query("SELECT a FROM Appointment a JOIN FETCH a.patientProfile JOIN FETCH a.doctor d JOIN FETCH d.account JOIN FETCH a.service JOIN FETCH a.slot WHERE a.doctor.id = :doctorId AND a.slot.startTime >= :fromTime AND a.slot.startTime < :toTime AND a.status IN :statuses ORDER BY a.queueNumber ASC, a.slot.startTime ASC")
+    List<Appointment> findQueue(@Param("doctorId") Long doctorId, @Param("fromTime") Instant fromTime, @Param("toTime") Instant toTime, @Param("statuses") List<AppointmentStatus> statuses);
+
     @Query("SELECT a FROM Appointment a JOIN FETCH a.patientProfile JOIN FETCH a.doctor d JOIN FETCH d.account JOIN FETCH a.service JOIN FETCH a.slot WHERE a.slot.schedule.id = :scheduleId AND a.status IN :statuses ORDER BY a.slot.startTime")
     List<Appointment> findAffectedBySchedule(@Param("scheduleId") Long scheduleId,
                                              @Param("statuses") List<AppointmentStatus> statuses);
