@@ -59,11 +59,25 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     @Query("SELECT a FROM Appointment a JOIN FETCH a.patientProfile JOIN FETCH a.doctor WHERE a.id = :id AND a.patientProfile.account.id = :accountId")
     Optional<Appointment> findOwnedForReview(@Param("id") Long id, @Param("accountId") Long accountId);
 
-    @Query("SELECT a FROM Appointment a JOIN FETCH a.patientProfile p JOIN FETCH p.account JOIN FETCH a.doctor d JOIN FETCH d.account JOIN FETCH a.slot WHERE a.id = :id AND d.account.id = :accountId")
+    @Query("SELECT a FROM Appointment a JOIN FETCH a.patientProfile p LEFT JOIN FETCH p.account JOIN FETCH a.doctor d JOIN FETCH d.account JOIN FETCH a.slot WHERE a.id = :id AND d.account.id = :accountId")
     Optional<Appointment> findAssignedToDoctor(@Param("id") Long id, @Param("accountId") Long accountId);
 
     @Query("SELECT a FROM Appointment a JOIN FETCH a.patientProfile p JOIN FETCH p.account JOIN FETCH a.doctor d JOIN FETCH d.account JOIN FETCH a.slot WHERE p.id = :profileId AND d.account.id = :accountId ORDER BY a.slot.startTime DESC")
     List<Appointment> findPatientHistoryForDoctor(@Param("profileId") Long profileId, @Param("accountId") Long accountId);
+
+    @Query("""
+            SELECT a FROM Appointment a
+            JOIN FETCH a.patientProfile p LEFT JOIN FETCH p.account
+            JOIN FETCH a.doctor d JOIN FETCH d.account
+            JOIN FETCH a.service JOIN FETCH a.slot s
+            WHERE d.account.id = :accountId
+              AND s.startTime >= :fromTime AND s.startTime < :toTime
+              AND (:status IS NULL OR a.status = :status)
+            ORDER BY s.startTime ASC
+            """)
+    List<Appointment> findDoctorAppointments(@Param("accountId") Long accountId,
+            @Param("fromTime") Instant fromTime, @Param("toTime") Instant toTime,
+            @Param("status") AppointmentStatus status);
 
     @Query("SELECT a FROM Appointment a JOIN FETCH a.patientProfile JOIN FETCH a.doctor d JOIN FETCH d.account JOIN FETCH a.service JOIN FETCH a.slot WHERE a.patientProfile.account.id = :accountId AND (:profileId IS NULL OR a.patientProfile.id = :profileId) AND (:status IS NULL OR a.status = :status) AND (:fromTime IS NULL OR a.slot.startTime >= :fromTime) AND (:toTime IS NULL OR a.slot.startTime <= :toTime) ORDER BY a.slot.startTime DESC")
     List<Appointment> findMine(@Param("accountId") Long accountId, @Param("profileId") Long profileId,

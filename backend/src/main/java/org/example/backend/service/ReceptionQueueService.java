@@ -18,7 +18,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class ReceptionQueueService {
-    private static final ZoneId CLINIC_ZONE = ZoneId.of("Asia/Bangkok");
+    private static final ZoneId CLINIC_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private final AppointmentRepository appointments;
     private final DoctorRepository doctors;
 

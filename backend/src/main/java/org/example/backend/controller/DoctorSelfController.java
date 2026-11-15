@@ -7,6 +7,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.backend.dto.request.CreateWorkScheduleRequest;
 import org.example.backend.dto.request.CreateFollowUpRequest;
+import org.example.backend.dto.request.CancelAppointmentRequest;
 import org.example.backend.dto.request.SaveMedicalRecordRequest;
 import org.example.backend.dto.request.DayOffRequest;
 import org.example.backend.dto.request.UpdateDoctorProfessionalRequest;
@@ -23,6 +24,8 @@ import org.example.backend.service.DoctorScheduleService;
 import org.example.backend.service.DoctorService;
 import org.example.backend.service.DoctorMedicalService;
 import org.example.backend.service.MedicalAttachmentService;
+import org.example.backend.service.DoctorAppointmentService;
+import org.example.backend.enums.AppointmentStatus;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
@@ -44,6 +47,52 @@ public class DoctorSelfController {
     private final DoctorScheduleService scheduleService;
     private final DoctorMedicalService medicalService;
     private final MedicalAttachmentService attachmentService;
+    private final DoctorAppointmentService appointmentService;
+
+    @GetMapping("/doctor/appointments")
+    @Operation(summary = "Lịch khám theo ngày hoặc tuần")
+    public ResponseEntity<ApiResponse<List<AppointmentResponse>>> appointments(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(defaultValue = "day") String view,
+            @RequestParam(required = false) AppointmentStatus status) {
+        LocalDate requestedDate = date == null
+                ? LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"))
+                : date;
+        List<AppointmentResponse> appointments = appointmentService.list(
+                principal.getId(), requestedDate, view, status);
+        ApiResponse<List<AppointmentResponse>> response = ApiResponse.success(appointments);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/doctor/appointments/{id}/confirm")
+    @Operation(summary = "Xác nhận lịch PENDING")
+    public ResponseEntity<ApiResponse<AppointmentResponse>> confirmAppointment(
+            @AuthenticationPrincipal UserPrincipal principal, @PathVariable Long id) {
+        AppointmentResponse appointment = appointmentService.confirm(principal.getId(), id);
+        ApiResponse<AppointmentResponse> response = ApiResponse.success("Xác nhận lịch thành công", appointment);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/doctor/appointments/{id}/reject")
+    @Operation(summary = "Từ chối lịch PENDING")
+    public ResponseEntity<ApiResponse<AppointmentResponse>> rejectAppointment(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long id,
+            @Valid @RequestBody(required = false) CancelAppointmentRequest request) {
+        AppointmentResponse appointment = appointmentService.reject(principal.getId(), id, request);
+        ApiResponse<AppointmentResponse> response = ApiResponse.success("Từ chối lịch thành công", appointment);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/doctor/appointments/{id}/no-show")
+    @Operation(summary = "Đánh dấu bệnh nhân không đến")
+    public ResponseEntity<ApiResponse<AppointmentResponse>> markNoShow(
+            @AuthenticationPrincipal UserPrincipal principal, @PathVariable Long id) {
+        AppointmentResponse appointment = appointmentService.noShow(principal.getId(), id);
+        ApiResponse<AppointmentResponse> response = ApiResponse.success("Đã đánh dấu bệnh nhân không đến", appointment);
+        return ResponseEntity.ok(response);
+    }
 
     @PostMapping(value = "/doctor/medical-records/{id}/attachments", consumes = "multipart/form-data")
     public ResponseEntity<ApiResponse<AttachmentResponse>> uploadAttachment(@AuthenticationPrincipal UserPrincipal p, @PathVariable Long id, @RequestParam("file") MultipartFile file) {

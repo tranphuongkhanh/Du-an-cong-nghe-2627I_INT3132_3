@@ -22,6 +22,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class ReceptionAppointmentService {
+    private static final ZoneId CLINIC_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
     private final AppointmentRepository appointments;
     private final PatientProfileRepository profiles;
     private final TimeSlotRepository slots;
@@ -33,8 +34,8 @@ public class ReceptionAppointmentService {
     @Transactional(readOnly = true)
     public List<AppointmentResponse> search(Long doctorId, Long specialtyId, LocalDate date,
             AppointmentStatus status, String query) {
-        Instant from = date == null ? null : date.atStartOfDay(ZoneId.of("Asia/Bangkok")).toInstant();
-        Instant to = date == null ? null : date.plusDays(1).atStartOfDay(ZoneId.of("Asia/Bangkok")).toInstant();
+        Instant from = date == null ? null : date.atStartOfDay(CLINIC_ZONE).toInstant();
+        Instant to = date == null ? null : date.plusDays(1).atStartOfDay(CLINIC_ZONE).toInstant();
         String keyword = query == null || query.isBlank() ? null : query.trim();
         return appointments.searchReceptionAppointments(doctorId, specialtyId, status, date, from, to, keyword)
                 .stream().map(AppointmentResponse::fromEntity).toList();
