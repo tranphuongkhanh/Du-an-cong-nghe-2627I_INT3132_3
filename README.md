@@ -223,7 +223,7 @@ Sau khi thanh toán thành công lịch chuyển CONFIRMED. Nếu bật require_
 | Method | Đường dẫn | Vai trò | Mô tả |
 | --- | --- | --- | --- |
 | GET | /me/medical-records | PATIENT | Danh sách kết quả khám, lọc theo profileId |
-| GET | /medical-records/{id} | PATIENT, DOCTOR | Chẩn đoán, đơn thuốc, file đính kèm. Ghi audit_log mỗi lần đọc |
+| GET | /medical-records/{id} | PATIENT | Chẩn đoán, đơn thuốc, danh sách file; chỉ hồ sơ thuộc tài khoản |
 | GET | /medical-records/{id}/prescription | PATIENT | Tải đơn thuốc dạng PDF |
 | GET | /attachments/{id}/download | PATIENT, DOCTOR | Tải file xét nghiệm; kiểm tra quyền rồi trả stream hoặc link ký có hạn |
 | POST | /appointments/{id}/review | PATIENT | Đánh giá bác sĩ (rating 1 đến 5, comment). Chỉ khi lịch COMPLETED và chưa đánh giá |
