@@ -20,6 +20,25 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
     @Query("SELECT a FROM Appointment a JOIN FETCH a.patientProfile JOIN FETCH a.doctor d JOIN FETCH d.account JOIN FETCH a.service JOIN FETCH a.slot WHERE a.id = :id")
     Optional<Appointment> findForReception(@Param("id") Long id);
 
+    @Query("""
+            SELECT a FROM Appointment a
+            JOIN FETCH a.patientProfile
+            JOIN FETCH a.doctor d JOIN FETCH d.account
+            JOIN FETCH a.service
+            JOIN FETCH a.slot s
+            WHERE (:doctorId IS NULL OR d.id = :doctorId)
+              AND (:specialtyId IS NULL OR d.specialty.id = :specialtyId)
+              AND (:status IS NULL OR a.status = :status)
+              AND (:date IS NULL OR (s.startTime >= :fromTime AND s.startTime < :toTime))
+              AND (:keyword IS NULL OR LOWER(a.patientProfile.fullName) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                   OR a.patientProfile.phone LIKE CONCAT('%', :keyword, '%'))
+            ORDER BY s.startTime DESC
+            """)
+    List<Appointment> searchReceptionAppointments(@Param("doctorId") Long doctorId,
+            @Param("specialtyId") Long specialtyId, @Param("status") AppointmentStatus status,
+            @Param("date") java.time.LocalDate date, @Param("fromTime") Instant fromTime,
+            @Param("toTime") Instant toTime, @Param("keyword") String keyword);
+
     @Query("SELECT COALESCE(MAX(a.queueNumber), 0) FROM Appointment a WHERE a.doctor.id = :doctorId AND a.slot.startTime >= :fromTime AND a.slot.startTime < :toTime")
     Integer findMaxQueueNumber(@Param("doctorId") Long doctorId, @Param("fromTime") Instant fromTime, @Param("toTime") Instant toTime);
 
