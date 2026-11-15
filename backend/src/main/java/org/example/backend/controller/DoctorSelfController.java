@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.backend.dto.request.CreateWorkScheduleRequest;
+import org.example.backend.dto.request.CreateFollowUpRequest;
 import org.example.backend.dto.request.SaveMedicalRecordRequest;
 import org.example.backend.dto.request.DayOffRequest;
 import org.example.backend.dto.request.UpdateDoctorProfessionalRequest;
@@ -73,6 +74,17 @@ public class DoctorSelfController {
     @PostMapping("/doctor/appointments/{id}/complete")
     public ResponseEntity<ApiResponse<AppointmentResponse>> completeVisit(@AuthenticationPrincipal UserPrincipal p, @PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.success("Hoàn thành buổi khám", medicalService.complete(p.getId(), id)));
+    }
+
+    @PostMapping("/doctor/appointments/{id}/follow-up")
+    @Operation(summary = "Tạo lịch tái khám", description = "Đặt một khung giờ còn trống cho cùng hồ sơ bệnh nhân và cùng bác sĩ.")
+    public ResponseEntity<ApiResponse<AppointmentResponse>> createFollowUp(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long id,
+            @Valid @RequestBody CreateFollowUpRequest request) {
+        AppointmentResponse appointment = medicalService.createFollowUp(principal.getId(), id, request);
+        ApiResponse<AppointmentResponse> response = ApiResponse.success("Tạo lịch tái khám thành công", appointment);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
     @GetMapping("/doctor/me")
