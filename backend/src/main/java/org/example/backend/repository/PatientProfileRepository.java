@@ -20,5 +20,14 @@ public interface PatientProfileRepository extends JpaRepository<PatientProfile, 
     Optional<PatientProfile> findByIdAndAccountId(Long id, Long accountId);
 
     boolean existsByAccountIdAndRelationship(Long accountId, RelationshipType relationship);
+
+    @org.springframework.data.jpa.repository.Query("""
+            SELECT p FROM PatientProfile p
+            WHERE (:keyword IS NULL OR LOWER(p.fullName) LIKE LOWER(CONCAT('%', :keyword, '%'))
+                   OR p.phone LIKE CONCAT('%', :keyword, '%')
+                   OR CAST(p.id AS string) = :keyword)
+            ORDER BY p.fullName ASC
+            """)
+    List<PatientProfile> searchProfiles(@org.springframework.data.repository.query.Param("keyword") String keyword);
 }
 
