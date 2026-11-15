@@ -10,5 +10,6 @@ public interface MedicalRecordRepository extends JpaRepository<MedicalRecord, Lo
     boolean existsByPatientProfileId(Long patientProfileId);
     boolean existsByAppointmentId(Long appointmentId);
     java.util.Optional<MedicalRecord> findByAppointmentId(Long appointmentId);
+    java.util.Optional<MedicalRecord> findByIdAndDoctorAccountId(Long id, Long accountId);
 }
 

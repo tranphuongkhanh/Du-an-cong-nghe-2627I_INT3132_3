@@ -17,6 +17,16 @@ public class AppProperties {
     private Auth auth = new Auth();
     private Cors cors = new Cors();
     private String frontendUrl = "http://localhost:5173";
+    private Minio minio = new Minio();
+
+    @Getter @Setter
+    public static class Minio {
+        private String endpoint = "http://localhost:9000";
+        private String accessKey = "minioadmin";
+        private String secretKey = "minioadmin";
+        private String bucket = "medical-records";
+        private String region = "us-east-1";
+    }
 
     @Getter
     @Setter

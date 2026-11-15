@@ -16,10 +16,13 @@ import org.example.backend.dto.response.DoctorResponse;
 import org.example.backend.dto.response.WorkScheduleResponse;
 import org.example.backend.dto.response.AppointmentResponse;
 import org.example.backend.dto.response.MedicalRecordResponse;
+import org.example.backend.dto.response.AttachmentResponse;
 import org.example.backend.security.UserPrincipal;
 import org.example.backend.service.DoctorScheduleService;
 import org.example.backend.service.DoctorService;
 import org.example.backend.service.DoctorMedicalService;
+import org.example.backend.service.MedicalAttachmentService;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -39,6 +42,18 @@ public class DoctorSelfController {
     private final DoctorService doctorService;
     private final DoctorScheduleService scheduleService;
     private final DoctorMedicalService medicalService;
+    private final MedicalAttachmentService attachmentService;
+
+    @PostMapping(value = "/doctor/medical-records/{id}/attachments", consumes = "multipart/form-data")
+    public ResponseEntity<ApiResponse<AttachmentResponse>> uploadAttachment(@AuthenticationPrincipal UserPrincipal p, @PathVariable Long id, @RequestParam("file") MultipartFile file) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(ApiResponse.success("Tải tệp lên thành công", attachmentService.upload(p.getId(), id, file)));
+    }
+
+    @DeleteMapping("/doctor/attachments/{id}")
+    public ResponseEntity<ApiResponse<Void>> deleteAttachment(@AuthenticationPrincipal UserPrincipal p, @PathVariable Long id) {
+        attachmentService.delete(p.getId(), id);
+        return ResponseEntity.ok(ApiResponse.message("Xóa tệp thành công"));
+    }
 
     @GetMapping("/doctor/patients/{profileId}/appointments")
     public ResponseEntity<ApiResponse<List<AppointmentResponse>>> patientHistory(@AuthenticationPrincipal UserPrincipal p, @PathVariable Long profileId) {
