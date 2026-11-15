@@ -15,6 +15,8 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     boolean existsByPatientProfileId(Long patientProfileId);
 
+    boolean existsByPatientProfileIdAndDoctorAccountId(Long patientProfileId, Long accountId);
+
     boolean existsBySlotScheduleId(Long scheduleId);
 
     @Query("SELECT a FROM Appointment a JOIN FETCH a.patientProfile JOIN FETCH a.doctor d JOIN FETCH d.account JOIN FETCH a.service JOIN FETCH a.slot WHERE a.id = :id")

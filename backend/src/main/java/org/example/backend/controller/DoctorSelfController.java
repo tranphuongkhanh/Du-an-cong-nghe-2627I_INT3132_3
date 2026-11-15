@@ -19,12 +19,14 @@ import org.example.backend.dto.response.WorkScheduleResponse;
 import org.example.backend.dto.response.AppointmentResponse;
 import org.example.backend.dto.response.MedicalRecordResponse;
 import org.example.backend.dto.response.AttachmentResponse;
+import org.example.backend.dto.response.PatientProfileResponse;
 import org.example.backend.security.UserPrincipal;
 import org.example.backend.service.DoctorScheduleService;
 import org.example.backend.service.DoctorService;
 import org.example.backend.service.DoctorMedicalService;
 import org.example.backend.service.MedicalAttachmentService;
 import org.example.backend.service.DoctorAppointmentService;
+import org.example.backend.service.DoctorPatientService;
 import org.example.backend.enums.AppointmentStatus;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -48,6 +50,27 @@ public class DoctorSelfController {
     private final DoctorMedicalService medicalService;
     private final MedicalAttachmentService attachmentService;
     private final DoctorAppointmentService appointmentService;
+    private final DoctorPatientService patientService;
+
+    @GetMapping("/doctor/patients/{profileId}")
+    @Operation(summary = "Hồ sơ hành chính và tiền sử bệnh nhân", description = "Chỉ bác sĩ từng có lịch hẹn với hồ sơ này mới được xem.")
+    public ResponseEntity<ApiResponse<PatientProfileResponse>> patientProfile(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long profileId) {
+        PatientProfileResponse profile = patientService.getProfile(principal.getId(), profileId);
+        ApiResponse<PatientProfileResponse> response = ApiResponse.success(profile);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/doctor/patients/{profileId}/medical-records")
+    @Operation(summary = "Lịch sử bệnh án bệnh nhân", description = "Trả các kết quả khám trước đây; mỗi lần đọc được ghi audit log.")
+    public ResponseEntity<ApiResponse<List<MedicalRecordResponse>>> patientMedicalRecords(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long profileId) {
+        List<MedicalRecordResponse> records = patientService.medicalRecords(principal.getId(), profileId);
+        ApiResponse<List<MedicalRecordResponse>> response = ApiResponse.success(records);
+        return ResponseEntity.ok(response);
+    }
 
     @GetMapping("/doctor/appointments")
     @Operation(summary = "Lịch khám theo ngày hoặc tuần")
