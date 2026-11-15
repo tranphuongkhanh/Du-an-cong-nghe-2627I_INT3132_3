@@ -6,6 +6,8 @@ import org.example.backend.dto.response.AppointmentResponse;
 import org.example.backend.entity.Appointment;
 import org.example.backend.enums.AppointmentStatus;
 import org.example.backend.enums.TimeSlotStatus;
+import org.example.backend.enums.PaymentMethod;
+import org.example.backend.enums.PaymentStatus;
 import org.example.backend.exception.ConflictException;
 import org.example.backend.exception.ResourceNotFoundException;
 import org.example.backend.repository.*;
@@ -26,6 +28,7 @@ public class ReceptionAppointmentService {
     private final org.example.backend.repository.ServiceRepository services;
     private final AccountRepository accounts;
     private final SystemConfigRepository configs;
+    private final PaymentRepository payments;
 
     @Transactional(readOnly = true)
     public List<AppointmentResponse> search(Long doctorId, Long specialtyId, LocalDate date,
@@ -96,6 +99,36 @@ public class ReceptionAppointmentService {
         slots.findByIdForUpdate(appointment.getSlot().getId()).orElseThrow().setStatus(TimeSlotStatus.AVAILABLE);
         newSlot.setStatus(appointment.getStatus() == AppointmentStatus.CONFIRMED ? TimeSlotStatus.BOOKED : TimeSlotStatus.HELD);
         appointment.setSlot(newSlot);
+        return AppointmentResponse.fromEntity(appointment);
+    }
+
+    @Transactional
+    public AppointmentResponse receiveCash(Long receptionistId, Long id) {
+        Appointment appointment = appointments.findForReceptionForUpdate(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lịch hẹn"));
+        if (appointment.getStatus() != AppointmentStatus.PENDING
+                && appointment.getStatus() != AppointmentStatus.CONFIRMED) {
+            throw new ConflictException("Chỉ ghi nhận tiền mặt cho lịch PENDING hoặc CONFIRMED");
+        }
+        if (payments.existsByAppointmentIdAndStatus(id, PaymentStatus.PAID)) {
+            throw new ConflictException("Lịch hẹn đã được thanh toán");
+        }
+
+        Instant paidAt = Instant.now();
+        var payment = org.example.backend.entity.Payment.builder()
+                .appointment(appointment)
+                .amount(appointment.getFee())
+                .method(PaymentMethod.CASH)
+                .status(PaymentStatus.PAID)
+                .txnRef("CASH-" + java.util.UUID.randomUUID())
+                .receivedBy(accounts.getReferenceById(receptionistId))
+                .paidAt(paidAt)
+                .build();
+        payments.save(payment);
+
+        appointment.getSlot().setStatus(TimeSlotStatus.BOOKED);
+        appointment.setStatus(AppointmentStatus.CONFIRMED);
+        appointment.setHoldExpiresAt(null);
         return AppointmentResponse.fromEntity(appointment);
     }
 

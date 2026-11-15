@@ -94,4 +94,14 @@ public class ReceptionAppointmentController {
         ApiResponse<AppointmentResponse> response = ApiResponse.success("Đổi lịch thành công", appointment);
         return ResponseEntity.ok(response);
     }
+
+    @PostMapping("/reception/appointments/{id}/payments/cash")
+    @Operation(summary = "Ghi nhận thanh toán tiền mặt", description = "Tạo giao dịch CASH đã thanh toán và xác nhận lịch hẹn.")
+    public ResponseEntity<ApiResponse<AppointmentResponse>> receiveCash(
+            @AuthenticationPrincipal UserPrincipal principal,
+            @PathVariable Long id) {
+        AppointmentResponse appointment = service.receiveCash(principal.getId(), id);
+        ApiResponse<AppointmentResponse> response = ApiResponse.success("Đã ghi nhận thanh toán tiền mặt", appointment);
+        return ResponseEntity.ok(response);
+    }
 }
