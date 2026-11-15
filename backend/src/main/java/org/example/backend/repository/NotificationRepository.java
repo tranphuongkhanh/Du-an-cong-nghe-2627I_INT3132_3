@@ -9,6 +9,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.Optional;
 
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
+    boolean existsByAppointmentIdAndTypeAndChannel(Long appointmentId,
+            org.example.backend.enums.NotificationType type, NotificationChannel channel);
     Page<Notification> findAllByAccountIdAndChannelAndStatusInOrderByCreatedAtDesc(
             Long accountId,
             NotificationChannel channel,

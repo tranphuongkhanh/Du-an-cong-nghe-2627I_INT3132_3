@@ -20,4 +20,6 @@ public interface WorkScheduleRepository extends JpaRepository<WorkSchedule, Long
     boolean existsByDoctorIdAndWorkDateAndIsDayOffTrue(Long doctorId, LocalDate workDate);
 
     List<WorkSchedule> findAllByDoctorIdAndWorkDateAndIsDayOffFalse(Long doctorId, LocalDate workDate);
+
+    List<WorkSchedule> findAllByDoctorIdAndWorkDateAndIsDayOffTrue(Long doctorId, LocalDate workDate);
 }
