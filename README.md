@@ -250,6 +250,7 @@ Sau khi thanh toán thành công lịch chuyển CONFIRMED. Nếu bật require_
 | POST | /doctor/appointments/{id}/start | DOCTOR | Bắt đầu khám, chuyển IN_PROGRESS |
 | PUT | /doctor/appointments/{id}/medical-record | DOCTOR | Tạo hoặc cập nhật kết quả khám: triệu chứng, chẩn đoán, dặn dò, ngày tái khám, danh sách đơn thuốc |
 | POST | /doctor/appointments/{id}/complete | DOCTOR | Hoàn thành khám; yêu cầu đã có bệnh án |
+| GET | /doctor/patients/{profileId}/appointments | DOCTOR | Lịch sử lịch hẹn của hồ sơ; chỉ trả dữ liệu nếu hồ sơ từng có lịch với bác sĩ đang đăng nhập |
 | POST | /doctor/appointments/{id}/no-show | DOCTOR | Đánh dấu bệnh nhân không đến |
 | POST | /doctor/appointments/{id}/follow-up | DOCTOR | Tạo lịch tái khám với slotId cho cùng hồ sơ bệnh nhân |
 | POST | /doctor/medical-records/{id}/attachments | DOCTOR | Tải file lên (multipart), chỉ nhận PDF, JPG, PNG, giới hạn dung lượng |

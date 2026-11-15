@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.backend.dto.request.CreateWorkScheduleRequest;
+import org.example.backend.dto.request.SaveMedicalRecordRequest;
 import org.example.backend.dto.request.DayOffRequest;
 import org.example.backend.dto.request.UpdateDoctorProfessionalRequest;
 import org.example.backend.dto.request.UpdateWorkScheduleRequest;
@@ -13,9 +14,12 @@ import org.example.backend.dto.response.ApiResponse;
 import org.example.backend.dto.response.DayOffResponse;
 import org.example.backend.dto.response.DoctorResponse;
 import org.example.backend.dto.response.WorkScheduleResponse;
+import org.example.backend.dto.response.AppointmentResponse;
+import org.example.backend.dto.response.MedicalRecordResponse;
 import org.example.backend.security.UserPrincipal;
 import org.example.backend.service.DoctorScheduleService;
 import org.example.backend.service.DoctorService;
+import org.example.backend.service.DoctorMedicalService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -34,6 +38,27 @@ import java.util.List;
 public class DoctorSelfController {
     private final DoctorService doctorService;
     private final DoctorScheduleService scheduleService;
+    private final DoctorMedicalService medicalService;
+
+    @GetMapping("/doctor/patients/{profileId}/appointments")
+    public ResponseEntity<ApiResponse<List<AppointmentResponse>>> patientHistory(@AuthenticationPrincipal UserPrincipal p, @PathVariable Long profileId) {
+        return ResponseEntity.ok(ApiResponse.success(medicalService.history(p.getId(), profileId)));
+    }
+
+    @PostMapping("/doctor/appointments/{id}/start")
+    public ResponseEntity<ApiResponse<AppointmentResponse>> startVisit(@AuthenticationPrincipal UserPrincipal p, @PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.success(medicalService.start(p.getId(), id)));
+    }
+
+    @PutMapping("/doctor/appointments/{id}/medical-record")
+    public ResponseEntity<ApiResponse<MedicalRecordResponse>> saveMedicalRecord(@AuthenticationPrincipal UserPrincipal p, @PathVariable Long id, @Valid @RequestBody SaveMedicalRecordRequest request) {
+        return ResponseEntity.ok(ApiResponse.success("Lưu kết quả khám thành công", medicalService.save(p.getId(), id, request)));
+    }
+
+    @PostMapping("/doctor/appointments/{id}/complete")
+    public ResponseEntity<ApiResponse<AppointmentResponse>> completeVisit(@AuthenticationPrincipal UserPrincipal p, @PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.success("Hoàn thành buổi khám", medicalService.complete(p.getId(), id)));
+    }
 
     @GetMapping("/doctor/me")
     @Operation(summary = "Xem hồ sơ nghề nghiệp của tôi")

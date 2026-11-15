@@ -8,5 +8,7 @@ import org.springframework.stereotype.Repository;
 public interface MedicalRecordRepository extends JpaRepository<MedicalRecord, Long> {
 
     boolean existsByPatientProfileId(Long patientProfileId);
+    boolean existsByAppointmentId(Long appointmentId);
+    java.util.Optional<MedicalRecord> findByAppointmentId(Long appointmentId);
 }
 
