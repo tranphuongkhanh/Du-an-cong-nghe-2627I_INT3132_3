@@ -10,6 +10,7 @@ import org.example.backend.dto.response.WorkScheduleResponse;
 import org.example.backend.entity.Doctor;
 import org.example.backend.entity.TimeSlot;
 import org.example.backend.entity.WorkSchedule;
+import org.example.backend.entity.Notification;
 import org.example.backend.enums.AppointmentStatus;
 import org.example.backend.enums.TimeSlotStatus;
 import org.example.backend.exception.BadRequestException;
@@ -19,6 +20,7 @@ import org.example.backend.repository.AppointmentRepository;
 import org.example.backend.repository.DoctorRepository;
 import org.example.backend.repository.TimeSlotRepository;
 import org.example.backend.repository.WorkScheduleRepository;
+import org.example.backend.repository.NotificationRepository;
 import org.example.backend.service.DoctorScheduleService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,6 +44,7 @@ public class DoctorScheduleServiceImpl implements DoctorScheduleService {
     private final WorkScheduleRepository scheduleRepository;
     private final TimeSlotRepository slotRepository;
     private final AppointmentRepository appointmentRepository;
+    private final NotificationRepository notificationRepository;
 
     @Override
     @Transactional(readOnly = true)
@@ -107,6 +110,20 @@ public class DoctorScheduleServiceImpl implements DoctorScheduleService {
     @Transactional
     public DayOffResponse dayOff(Long accountId, DayOffRequest request) {
         Doctor doctor = findDoctor(accountId);
+        return createDayOff(doctor, request, AFFECTING_STATUSES, false);
+    }
+
+    @Override
+    @Transactional
+    public DayOffResponse adminDayOff(Long doctorId, DayOffRequest request) {
+        Doctor doctor = doctorRepository.findByIdWithDetails(doctorId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy hồ sơ bác sĩ"));
+        return createDayOff(doctor, request,
+                List.of(AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED), true);
+    }
+
+    private DayOffResponse createDayOff(Doctor doctor, DayOffRequest request,
+            List<AppointmentStatus> affectingStatuses, boolean notifyPatients) {
         if (scheduleRepository.existsByDoctorIdAndWorkDateAndIsDayOffTrue(doctor.getId(), request.getWorkDate())) {
             throw new ConflictException("Bác sĩ đã đăng ký nghỉ ngày này");
         }
@@ -121,8 +138,20 @@ public class DoctorScheduleServiceImpl implements DoctorScheduleService {
                     .forEach(s -> s.setStatus(TimeSlotStatus.CLOSED));
         }
         List<AppointmentResponse> affected = shifts.stream()
-                .flatMap(s -> appointmentRepository.findAffectedBySchedule(s.getId(), AFFECTING_STATUSES).stream())
+                .flatMap(s -> appointmentRepository.findAffectedBySchedule(s.getId(), affectingStatuses).stream())
                 .map(AppointmentResponse::fromEntity).toList();
+        if (notifyPatients) {
+            shifts.stream().flatMap(s -> appointmentRepository.findAffectedBySchedule(s.getId(), affectingStatuses).stream())
+                    .filter(a -> a.getPatientProfile().getAccount() != null)
+                    .forEach(a -> notificationRepository.save(Notification.builder()
+                            .account(a.getPatientProfile().getAccount()).appointment(a)
+                            .type(org.example.backend.enums.NotificationType.APPT_RESCHEDULED)
+                            .channel(org.example.backend.enums.NotificationChannel.IN_APP)
+                            .title("Bác sĩ nghỉ, lịch khám cần được điều phối")
+                            .content("Bác sĩ " + doctor.getAccount().getFullName() + " nghỉ ngày " + request.getWorkDate()
+                                    + ". Vui lòng liên hệ lễ tân để sắp xếp lại lịch khám.")
+                            .status(org.example.backend.enums.NotificationStatus.SENT).sentAt(Instant.now()).build()));
+        }
         return DayOffResponse.builder().schedule(WorkScheduleResponse.fromEntity(dayOff))
                 .affectedAppointments(affected).build();
     }

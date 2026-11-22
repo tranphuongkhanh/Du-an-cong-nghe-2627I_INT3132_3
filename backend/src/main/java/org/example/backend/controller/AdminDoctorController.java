@@ -7,10 +7,13 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.example.backend.dto.request.CreateDoctorRequest;
+import org.example.backend.dto.request.DayOffRequest;
 import org.example.backend.dto.request.UpdateDoctorRequest;
 import org.example.backend.dto.response.ApiResponse;
 import org.example.backend.dto.response.DoctorResponse;
+import org.example.backend.dto.response.DayOffResponse;
 import org.example.backend.service.DoctorService;
+import org.example.backend.service.DoctorScheduleService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -21,10 +24,11 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN')")
 @SecurityRequirement(name = "BearerAuth")
-@Tag(name = "Quản lý Bác sĩ (Admin)", description = "Các API tạo tài khoản và sửa hồ sơ bác sĩ dành cho Admin")
+@Tag(name = "Quản lý Bác sĩ (Admin)", description = "Tạo tài khoản, sửa hồ sơ bác sĩ và xử lý ngày nghỉ đột xuất")
 public class AdminDoctorController {
 
     private final DoctorService doctorService;
+    private final DoctorScheduleService doctorScheduleService;
 
     @PostMapping
     @Operation(
@@ -49,5 +53,16 @@ public class AdminDoctorController {
             @Valid @RequestBody UpdateDoctorRequest request) {
         DoctorResponse response = doctorService.updateDoctor(id, request);
         return ResponseEntity.ok(ApiResponse.success("Cập nhật hồ sơ bác sĩ thành công", response));
+    }
+
+    @PostMapping("/{id}/day-off")
+    @Operation(summary = "Đăng ký ngày nghỉ đột xuất cho bác sĩ",
+            description = "Đóng các slot còn trống trong ngày, trả về lịch PENDING/CONFIRMED bị ảnh hưởng và gửi thông báo trong app cho bệnh nhân có tài khoản. Lịch đã check-in hoặc đang khám không bị thay đổi.")
+    public ResponseEntity<ApiResponse<DayOffResponse>> dayOff(
+            @Parameter(description = "ID hồ sơ bác sĩ", example = "1") @PathVariable Long id,
+            @Valid @RequestBody DayOffRequest request) {
+        DayOffResponse response = doctorScheduleService.adminDayOff(id, request);
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success("Đã ghi nhận ngày nghỉ và thông báo các lịch bị ảnh hưởng", response));
     }
 }

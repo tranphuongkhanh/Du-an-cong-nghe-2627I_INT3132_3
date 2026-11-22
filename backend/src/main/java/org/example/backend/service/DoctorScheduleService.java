@@ -14,4 +14,5 @@ public interface DoctorScheduleService {
     WorkScheduleResponse update(Long accountId, Long scheduleId, UpdateWorkScheduleRequest request);
     void delete(Long accountId, Long scheduleId);
     DayOffResponse dayOff(Long accountId, DayOffRequest request);
+    DayOffResponse adminDayOff(Long doctorId, DayOffRequest request);
 }
