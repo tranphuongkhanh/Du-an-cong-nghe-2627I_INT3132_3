@@ -95,6 +95,7 @@ public class AppointmentServiceImpl implements AppointmentService {
 
         List<Payment> paidPayments = paymentRepository.findByAppointmentIdAndStatus(appointmentId, PaymentStatus.PAID);
         for (Payment payment : paidPayments) {
+            if (payment.getMethod() != PaymentMethod.ONLINE || !"SEPAY".equals(payment.getGateway())) continue;
             BigDecimal refundAmount = refundAmount(payment.getAmount(), appointment.getSlot().getStartTime(), now);
             if (refundAmount.signum() > 0) {
                 refundRepository.save(Refund.builder().payment(payment).amount(refundAmount)

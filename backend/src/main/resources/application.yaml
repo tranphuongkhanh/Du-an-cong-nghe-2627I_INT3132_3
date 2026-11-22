@@ -39,3 +39,7 @@ app:
     error-url: ${SEPAY_ERROR_URL:http://localhost:5173/payment/return?status=failed}
     cancel-url: ${SEPAY_CANCEL_URL:http://localhost:5173/payment/return?status=cancelled}
     ipn-url: ${SEPAY_IPN_URL:}
+    api-base-url: ${SEPAY_API_BASE_URL:https://userapi-sandbox.sepay.vn/v2}
+    api-token: ${SEPAY_API_TOKEN:}
+    bank-account-id: ${SEPAY_BANK_ACCOUNT_ID:}
+    refund-poll-ms: ${SEPAY_REFUND_POLL_MS:30000}

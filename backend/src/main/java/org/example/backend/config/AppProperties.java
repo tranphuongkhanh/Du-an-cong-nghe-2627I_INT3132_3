@@ -30,6 +30,9 @@ public class AppProperties {
         private String errorUrl = "http://localhost:5173/payment/return";
         private String cancelUrl = "http://localhost:5173/payment/return";
         private String ipnUrl = "";
+        private String apiBaseUrl = "https://userapi-sandbox.sepay.vn/v2";
+        private String apiToken = "";
+        private String bankAccountId = "";
     }
 
     @Getter @Setter

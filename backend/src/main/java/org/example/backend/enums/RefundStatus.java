@@ -4,5 +4,7 @@ public enum RefundStatus {
     REQUESTED,
     APPROVED,
     COMPLETED,
-    REJECTED
+    REJECTED,
+    PROCESSING,
+    FAILED
 }

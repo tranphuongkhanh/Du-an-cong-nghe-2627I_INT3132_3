@@ -73,6 +73,7 @@ public class DoctorAppointmentService {
         appointment.setCancelReason(reason);
         appointment.setHoldExpiresAt(null);
         for (var payment : payments.findByAppointmentIdAndStatus(id, PaymentStatus.PAID)) {
+            if (payment.getMethod() != org.example.backend.enums.PaymentMethod.ONLINE || !"SEPAY".equals(payment.getGateway())) continue;
             refunds.save(Refund.builder()
                     .payment(payment)
                     .amount(payment.getAmount())

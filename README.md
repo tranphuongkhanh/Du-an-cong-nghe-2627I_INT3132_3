@@ -302,9 +302,7 @@ Các API của lễ tân chỉ trả thông tin hành chính của bệnh nhân 
 | GET | /admin/appointments | ADMIN | Xem toàn bộ lịch hẹn, lọc doctorId, specialtyId, status, from, to; phân trang bằng page, size (tối đa 100 bản ghi/trang) |
 | POST | /admin/doctors/{id}/day-off | ADMIN | Điều chỉnh lịch khi bác sĩ nghỉ đột xuất: đóng slot, trả danh sách lịch bị ảnh hưởng, gửi thông báo |
 | PUT | /admin/schedules/{id} | ADMIN | Sửa ca làm việc của bất kỳ bác sĩ nào |
-| GET | /admin/refunds | ADMIN | Danh sách yêu cầu hoàn tiền, lọc status |
-| POST | /admin/refunds/{id}/approve | ADMIN | Duyệt và thực hiện hoàn tiền qua cổng |
-| POST | /admin/refunds/{id}/reject | ADMIN | Từ chối hoàn tiền, kèm lý do |
+| GET | /admin/refunds | ADMIN | Danh sách yêu cầu hoàn tiền, lọc status; phân trang page, size |
 | GET | /admin/dashboard | ADMIN | Dữ liệu tổng hợp: số lịch hẹn, tỷ lệ hủy/vắng, theo trạng thái/chuyên khoa, doanh thu và hoàn tiền; lọc from, to |
 | GET | /admin/config | ADMIN | Danh sách cấu hình hệ thống |
 | PUT | /admin/config/{key} | ADMIN | Sửa cấu hình (thời điểm nhắc, hạn hủy hoặc đổi lịch, thời gian giữ slot, chính sách hoàn tiền) |
@@ -330,5 +328,5 @@ Các job chạy nền, không có endpoint:
 
 ### Cấu hình SePay Sandbox
 
-Thiết lập `SEPAY_CHECKOUT_URL` (mặc định `https://pay-sandbox.sepay.vn/v1/checkout/init`), `SEPAY_MERCHANT_ID`, `SEPAY_SECRET_KEY`, `SEPAY_IPN_SECRET_KEY`, `SEPAY_SUCCESS_URL`, `SEPAY_ERROR_URL`, `SEPAY_CANCEL_URL` và `SEPAY_IPN_URL` qua biến môi trường. Lấy Merchant ID và Secret Key trong Cổng thanh toán SePay khi bật Sandbox. Cấu hình IPN endpoint `/payments/ipn/sepay` trong merchant, dùng phương thức xác thực `SECRET_KEY` với cùng giá trị `SEPAY_IPN_SECRET_KEY`. URL IPN và callback phải truy cập công khai từ Internet; dùng tunnel khi phát triển local. Không commit secret vào repository.
+Thiết lập `SEPAY_CHECKOUT_URL` (mặc định `https://pay-sandbox.sepay.vn/v1/checkout/init`), `SEPAY_MERCHANT_ID`, `SEPAY_SECRET_KEY`, `SEPAY_IPN_SECRET_KEY`, `SEPAY_SUCCESS_URL`, `SEPAY_ERROR_URL`, `SEPAY_CANCEL_URL` và `SEPAY_IPN_URL` qua biến môi trường. Hoàn tiền tự động cần thêm `SEPAY_API_BASE_URL` (mặc định `https://userapi-sandbox.sepay.vn/v2`), `SEPAY_API_TOKEN`, `SEPAY_BANK_ACCOUNT_ID` và tùy chọn `SEPAY_REFUND_POLL_MS` (mặc định 30000). Lấy API token trong SePay Test Mode và ID tài khoản từ API tài khoản ngân hàng SePay. Hệ thống tự gửi các yêu cầu REQUESTED và đối soát PROCESSING. URL IPN và callback phải truy cập công khai từ Internet; dùng tunnel khi phát triển local. Không commit secret vào repository.
 

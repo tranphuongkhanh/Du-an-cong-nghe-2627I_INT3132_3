@@ -3,6 +3,8 @@ package org.example.backend.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.example.backend.enums.RefundStatus;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -41,6 +43,13 @@ public class Refund {
 
     @Column(name = "gateway_refund_ref", length = 64)
     private String gatewayRefundRef;
+
+    @Column(name = "idempotency_key", length = 100, unique = true)
+    private String idempotencyKey;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "gateway_response", columnDefinition = "jsonb")
+    private String gatewayResponse;
 
     @Column(name = "requested_at", nullable = false, updatable = false)
     private Instant requestedAt;
