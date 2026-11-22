@@ -70,7 +70,7 @@ public class SepayPaymentService {
         fields.forEach(form::add);
         try {
             String encodedForm = form.entrySet().stream().map(e -> java.net.URLEncoder.encode(e.getKey(), StandardCharsets.UTF_8)
-                    + "=" + java.net.URLEncoder.encode(e.getValue().getFirst(), StandardCharsets.UTF_8)).reduce((a,b) -> a + "&" + b).orElse("");
+                    + "=" + java.net.URLEncoder.encode(e.getValue().get(0), StandardCharsets.UTF_8)).reduce((a,b) -> a + "&" + b).orElse("");
             var client = java.net.http.HttpClient.newBuilder().followRedirects(java.net.http.HttpClient.Redirect.NEVER).build();
             var request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(cfg.getCheckoutUrl()))
                     .header("Content-Type", MediaType.APPLICATION_FORM_URLENCODED_VALUE)
