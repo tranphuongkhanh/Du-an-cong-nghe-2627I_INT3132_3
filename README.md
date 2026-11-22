@@ -305,10 +305,7 @@ Các API của lễ tân chỉ trả thông tin hành chính của bệnh nhân 
 | GET | /admin/refunds | ADMIN | Danh sách yêu cầu hoàn tiền, lọc status |
 | POST | /admin/refunds/{id}/approve | ADMIN | Duyệt và thực hiện hoàn tiền qua cổng |
 | POST | /admin/refunds/{id}/reject | ADMIN | Từ chối hoàn tiền, kèm lý do |
-| GET | /admin/dashboard/summary | ADMIN | Số lịch hẹn theo ngày, tỷ lệ hủy và vắng mặt (from, to) |
-| GET | /admin/dashboard/by-status | ADMIN | Lịch hẹn theo trạng thái |
-| GET | /admin/dashboard/by-specialty | ADMIN | Lịch hẹn theo chuyên khoa |
-| GET | /admin/dashboard/revenue | ADMIN | Doanh thu và hoàn tiền theo ngày hoặc tháng |
+| GET | /admin/dashboard | ADMIN | Dữ liệu tổng hợp: số lịch hẹn, tỷ lệ hủy/vắng, theo trạng thái/chuyên khoa, doanh thu và hoàn tiền; lọc from, to |
 | GET | /admin/config | ADMIN | Danh sách cấu hình hệ thống |
 | PUT | /admin/config/{key} | ADMIN | Sửa cấu hình (thời điểm nhắc, hạn hủy hoặc đổi lịch, thời gian giữ slot, chính sách hoàn tiền) |
 | GET | /admin/audit-logs | ADMIN | Tra cứu theo accountId, patientProfileId, action, from, to: ai đã truy cập hồ sơ nào, khi nào |
