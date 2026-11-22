@@ -299,7 +299,7 @@ Các API của lễ tân chỉ trả thông tin hành chính của bệnh nhân 
 | PATCH | /admin/users/{id}/status | ADMIN | Khóa hoặc mở khóa tài khoản (khóa thì thu hồi mọi refresh token) |
 | POST | /admin/users/{id}/reset-password | ADMIN | Đặt lại mật khẩu cho tài khoản |
 | PUT | /admin/users/{id}/role | ADMIN | Gán hoặc thu hồi role |
-| GET | /admin/appointments | ADMIN | Xem toàn bộ lịch hẹn, lọc doctorId, specialtyId, status, from, to |
+| GET | /admin/appointments | ADMIN | Xem toàn bộ lịch hẹn, lọc doctorId, specialtyId, status, from, to; phân trang bằng page, size (tối đa 100 bản ghi/trang) |
 | POST | /admin/doctors/{id}/day-off | ADMIN | Điều chỉnh lịch khi bác sĩ nghỉ đột xuất: đóng slot, trả danh sách lịch bị ảnh hưởng, gửi thông báo |
 | PUT | /admin/schedules/{id} | ADMIN | Sửa ca làm việc của bất kỳ bác sĩ nào |
 | GET | /admin/refunds | ADMIN | Danh sách yêu cầu hoàn tiền, lọc status |
