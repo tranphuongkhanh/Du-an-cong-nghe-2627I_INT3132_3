@@ -97,7 +97,7 @@ public class SecurityConfig {
                                 "/doctors/**"
                         ).permitAll()
                         // Callback thanh toán
-                        .requestMatchers("/payments/callback/**").permitAll()
+                        .requestMatchers("/payments/callback/**", "/payments/ipn/**").permitAll()
                         // Swagger UI & OpenAPI Docs
                         .requestMatchers(
                                 "/v3/api-docs/**",

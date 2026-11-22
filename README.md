@@ -214,9 +214,11 @@ Sau khi thanh toán thành công lịch chuyển CONFIRMED. Nếu bật require_
 
 | Method | Đường dẫn | Vai trò | Mô tả |
 | --- | --- | --- | --- |
-| POST | /appointments/{id}/payments | PATIENT | Tạo giao dịch online với gateway và returnUrl; trả paymentId, paymentUrl để chuyển sang cổng thanh toán |
+| POST | /appointments/{id}/payments | PATIENT | Tạo giao dịch SePay Sandbox; trả paymentId, amount, expiresAt và paymentUrl để chuyển sang checkout SePay (có thể hiển thị QR theo phương thức merchant bật) |
 | GET | /payments/{id} | PATIENT | Trạng thái giao dịch; frontend gọi lại sau khi người dùng quay về từ cổng |
 | GET | /me/payments | PATIENT | Lịch sử thanh toán và hoàn tiền |
+
+Browser return: `GET /payments/callback/sepay/success`, `/payments/callback/sepay/error`, `/payments/callback/sepay/cancel` (chỉ redirect về frontend, không cập nhật trạng thái). IPN server-to-server: `POST /payments/ipn/sepay` nhận JSON và xác thực `X-Secret-Key`, mã hóa đơn, số tiền, tiền tệ và trạng thái giao dịch trước khi cập nhật. Cấu hình IPN URL này trong merchant SePay.
 
 #### 3.4. Hồ sơ y tế, đánh giá, thông báo, tư vấn AI
 
@@ -328,4 +330,8 @@ Các job chạy nền, không có endpoint:
 | Sinh slot | Hằng ngày | Sinh slot cho khoảng 30 ngày tới từ work_schedule |
 | Gửi email | Liên tục (async) | Gửi thông báo EMAIL có thử lại khi lỗi |
 | Dọn token | Hằng ngày | Xóa refresh_token và verification_token đã hết hạn |
+
+### Cấu hình SePay Sandbox
+
+Thiết lập `SEPAY_CHECKOUT_URL` (mặc định `https://pay-sandbox.sepay.vn/v1/checkout/init`), `SEPAY_MERCHANT_ID`, `SEPAY_SECRET_KEY`, `SEPAY_IPN_SECRET_KEY`, `SEPAY_SUCCESS_URL`, `SEPAY_ERROR_URL`, `SEPAY_CANCEL_URL` và `SEPAY_IPN_URL` qua biến môi trường. Lấy Merchant ID và Secret Key trong Cổng thanh toán SePay khi bật Sandbox. Cấu hình IPN endpoint `/payments/ipn/sepay` trong merchant, dùng phương thức xác thực `SECRET_KEY` với cùng giá trị `SEPAY_IPN_SECRET_KEY`. URL IPN và callback phải truy cập công khai từ Internet; dùng tunnel khi phát triển local. Không commit secret vào repository.
 

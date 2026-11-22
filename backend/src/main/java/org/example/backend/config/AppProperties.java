@@ -18,6 +18,19 @@ public class AppProperties {
     private Cors cors = new Cors();
     private String frontendUrl = "http://localhost:5173";
     private Minio minio = new Minio();
+    private Sepay sepay = new Sepay();
+
+    @Getter @Setter
+    public static class Sepay {
+        private String checkoutUrl = "https://pay-sandbox.sepay.vn/v1/checkout/init";
+        private String merchantId = "";
+        private String secretKey = "";
+        private String ipnSecretKey = "";
+        private String successUrl = "http://localhost:5173/payment/return";
+        private String errorUrl = "http://localhost:5173/payment/return";
+        private String cancelUrl = "http://localhost:5173/payment/return";
+        private String ipnUrl = "";
+    }
 
     @Getter @Setter
     public static class Minio {

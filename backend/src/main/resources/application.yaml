@@ -30,3 +30,12 @@ app:
     secret-key: ${MINIO_SECRET_KEY:minioadmin}
     bucket: ${MINIO_BUCKET:medical-records}
     region: ${MINIO_REGION:us-east-1}
+  sepay:
+    checkout-url: ${SEPAY_CHECKOUT_URL:https://pay-sandbox.sepay.vn/v1/checkout/init}
+    merchant-id: ${SEPAY_MERCHANT_ID:}
+    secret-key: ${SEPAY_SECRET_KEY:}
+    ipn-secret-key: ${SEPAY_IPN_SECRET_KEY:}
+    success-url: ${SEPAY_SUCCESS_URL:http://localhost:5173/payment/return?status=success}
+    error-url: ${SEPAY_ERROR_URL:http://localhost:5173/payment/return?status=failed}
+    cancel-url: ${SEPAY_CANCEL_URL:http://localhost:5173/payment/return?status=cancelled}
+    ipn-url: ${SEPAY_IPN_URL:}
