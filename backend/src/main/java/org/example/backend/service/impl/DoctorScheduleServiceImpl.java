@@ -77,6 +77,18 @@ public class DoctorScheduleServiceImpl implements DoctorScheduleService {
     @Transactional
     public WorkScheduleResponse update(Long accountId, Long scheduleId, UpdateWorkScheduleRequest request) {
         WorkSchedule schedule = ownedSchedule(accountId, scheduleId);
+        return updateSchedule(schedule, scheduleId, request);
+    }
+
+    @Override
+    @Transactional
+    public WorkScheduleResponse adminUpdate(Long scheduleId, UpdateWorkScheduleRequest request) {
+        WorkSchedule schedule = scheduleRepository.findById(scheduleId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy ca làm việc"));
+        return updateSchedule(schedule, scheduleId, request);
+    }
+
+    private WorkScheduleResponse updateSchedule(WorkSchedule schedule, Long scheduleId, UpdateWorkScheduleRequest request) {
         if (Boolean.TRUE.equals(schedule.getIsDayOff())) throw new BadRequestException("Không thể sửa ngày nghỉ thành ca làm; hãy xóa ngày nghỉ trước");
         validateShift(request.getWorkDate(), request.getShiftStart(), request.getShiftEnd(), request.getSlotMinutes());
         if (scheduleRepository.existsByDoctorIdAndWorkDateAndIsDayOffTrue(schedule.getDoctor().getId(), request.getWorkDate())) {
