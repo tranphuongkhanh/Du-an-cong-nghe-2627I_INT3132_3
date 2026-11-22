@@ -306,7 +306,7 @@ Các API của lễ tân chỉ trả thông tin hành chính của bệnh nhân 
 | GET | /admin/dashboard | ADMIN | Dữ liệu tổng hợp: số lịch hẹn, tỷ lệ hủy/vắng, theo trạng thái/chuyên khoa, doanh thu và hoàn tiền; lọc from, to |
 | GET | /admin/config | ADMIN | Danh sách cấu hình hệ thống |
 | PUT | /admin/config/{key} | ADMIN | Sửa cấu hình (thời điểm nhắc, hạn hủy hoặc đổi lịch, thời gian giữ slot, chính sách hoàn tiền) |
-| GET | /admin/audit-logs | ADMIN | Tra cứu theo accountId, patientProfileId, action, from, to: ai đã truy cập hồ sơ nào, khi nào |
+| GET | /admin/audit-logs | ADMIN | Tra cứu theo accountId, patientProfileId, action, from, to; phân trang page, size, mới nhất trước |
 
 ### 7. Callback thanh toán và job nền
 
