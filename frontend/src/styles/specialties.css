@@ -1,0 +1,88 @@
+.specialties-heading { display: flex; align-items: center; justify-content: space-between; gap: 25px; margin-bottom: 21px; }
+.specialties-heading h1 { margin: 0; color: #203a39; font: 700 24px/1.25 'Manrope', 'Be Vietnam Pro', sans-serif; letter-spacing: -.045em; }
+.specialties-heading p { margin: 7px 0 0; color: #86948f; font-size: 10px; }
+.specialty-create-button { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border: 0; border-radius: 7px; background: #174e50; color: #fff; cursor: pointer; font-size: 9px; font-weight: 600; box-shadow: 0 4px 10px rgba(18, 76, 80, .12); }
+.specialty-create-button:hover { background: #0f4245; transform: translateY(-1px); }
+.specialty-create-button > span { color: #b9e3d5; font-size: 17px; font-weight: 400; }
+.admin-content > .notice { margin: 0 0 13px; }
+
+.specialty-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.specialty-metric { display: flex; min-height: 106px; flex-direction: column; align-items: flex-start; justify-content: center; padding: 15px 18px; border: 1px solid #e5ece9; border-radius: 10px; background: #fff; box-shadow: 0 3px 9px rgba(31, 65, 57, .025); }
+.specialty-metric > span { color: #80908a; font-size: 9px; font-weight: 600; }
+.specialty-metric > strong { margin-top: 7px; color: #294440; font: 700 22px/1.1 'Manrope', sans-serif; letter-spacing: -.04em; }
+.specialty-metric > small { margin-top: 5px; color: #9aa7a2; font-size: 8px; }
+.specialty-metric-active > strong { color: #39836c; }
+.specialty-metric-inactive > strong { color: #a67c48; }
+
+.specialty-list-panel { overflow: hidden; border: 1px solid #e5ece9; border-radius: 11px; background: #fff; box-shadow: 0 3px 9px rgba(31, 65, 57, .025); }
+.specialty-list-header { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px 20px; border-bottom: 1px solid #edf1ef; }
+.specialty-list-header h2 { margin: 0; color: #2d4441; font: 700 12px/1.4 'Manrope', 'Be Vietnam Pro', sans-serif; }
+.specialty-list-header p { margin: 5px 0 0; color: #95a19d; font-size: 8px; }
+.specialty-filters { display: flex; align-items: center; gap: 8px; }
+.specialty-search-box { display: flex; width: 215px; height: 33px; align-items: center; gap: 8px; padding: 0 9px; border: 1px solid #e3ebe7; border-radius: 7px; background: #fbfcfb; }
+.specialty-search-box:focus-within { border-color: #6ca494; box-shadow: 0 0 0 2px rgba(49, 135, 123, .09); }
+.specialty-search-box svg { width: 15px; height: 15px; flex: 0 0 15px; color: #91a19a; }
+.specialty-search-box input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: #40544e; font-family: inherit; font-size: 9px; }
+.specialty-filters select { height: 33px; padding: 0 24px 0 9px; border: 1px solid #e3ebe7; border-radius: 7px; background: #fff; color: #667772; font-family: inherit; font-size: 8px; }
+.specialty-filter-button { height: 33px; padding: 0 12px; border: 1px solid #dbe7e1; border-radius: 7px; background: #eff6f2; color: #356c5e; cursor: pointer; font-size: 9px; font-weight: 600; }
+.specialty-filter-button:hover { background: #e4f0e9; }
+.specialty-table-scroll { overflow-x: auto; }
+.specialty-table { width: 100%; border-collapse: collapse; text-align: left; }
+.specialty-table th { height: 37px; padding: 0 20px; border-bottom: 1px solid #edf1ef; background: #fafcfb; color: #97a39e; font-size: 7px; font-weight: 700; letter-spacing: .08em; white-space: nowrap; }
+.specialty-table td { padding: 13px 20px; border-bottom: 1px solid #f0f3f1; color: #73817c; font-size: 8px; white-space: nowrap; }
+.specialty-table tbody tr:last-child td { border-bottom: 0; }
+.specialty-table tbody tr:hover { background: #fcfdfc; }
+.specialty-table th:first-child, .specialty-table td:first-child { width: 48%; }
+.specialty-table-name { display: flex; align-items: center; gap: 11px; }
+.specialty-row-mark { display: grid; width: 31px; height: 31px; flex: 0 0 31px; place-items: center; border-radius: 9px 9px 9px 3px; background: #eaf4ef; color: #4b8e7c; font: 700 9px 'Manrope', sans-serif; }
+.specialty-table-name > span:last-child { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+.specialty-table-name strong { max-width: 400px; overflow: hidden; color: #435a54; font-size: 9px; font-weight: 600; text-overflow: ellipsis; }
+.specialty-table-name small { max-width: 500px; overflow: hidden; color: #9aa7a2; font-size: 8px; text-overflow: ellipsis; }
+.specialty-status { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 20px; font-size: 8px; font-weight: 600; }
+.specialty-status i { width: 5px; height: 5px; border-radius: 50%; background: currentColor; }
+.specialty-status.is-active { background: #e9f4ed; color: #43816a; }
+.specialty-status.is-inactive { background: #f7f0e7; color: #9a7847; }
+.specialty-row-actions { display: flex; align-items: center; gap: 7px; }
+.specialty-edit-button, .specialty-toggle-button { display: inline-flex; min-height: 27px; align-items: center; justify-content: center; padding: 0 9px; border: 1px solid #e3ebe7; border-radius: 6px; background: #fff; color: #60766d; cursor: pointer; font-family: inherit; font-size: 8px; font-weight: 600; }
+.specialty-edit-button:hover { border-color: #bad2c7; background: #f5faf7; color: #286956; }
+.specialty-toggle-button { border-color: #dfe9e3; background: #f5f9f6; color: #47735f; }
+.specialty-toggle-button.is-disable-action { border-color: #f0e4dc; background: #fff9f6; color: #9f6e54; }
+.specialty-toggle-button:hover:not(:disabled) { filter: brightness(.97); }
+.specialty-toggle-button:disabled { cursor: wait; }
+.specialty-loading, .specialty-empty { display: flex; min-height: 225px; flex-direction: column; align-items: center; justify-content: center; gap: 9px; color: #94a19c; font-size: 9px; }
+.specialty-empty > span { display: grid; width: 36px; height: 36px; margin-bottom: 4px; place-items: center; border-radius: 11px 11px 11px 3px; background: #edf5f0; color: #4e8c79; font-size: 20px; }
+.specialty-empty strong { color: #587069; font-size: 10px; }
+.specialty-empty p { margin: 0; color: #9aa7a2; font-size: 8px; }
+
+.specialty-modal-backdrop { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; padding: 24px; background: rgba(19, 44, 42, .36); backdrop-filter: blur(3px); }
+.specialty-dialog { width: min(100%, 480px); padding: 23px 25px 21px; border: 1px solid rgba(18, 76, 80, .1); border-radius: 5px 17px 17px 17px; background: #fff; box-shadow: 0 22px 65px rgba(15, 45, 41, .2); animation: card-appear .2s ease-out both; }
+.specialty-dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 20px; }
+.dialog-kicker { margin: 0 0 6px; color: #739389; font-size: 8px; font-weight: 700; letter-spacing: .12em; }
+.specialty-dialog-heading h2 { margin: 0; color: #24423e; font: 700 19px 'Manrope', 'Be Vietnam Pro', sans-serif; letter-spacing: -.035em; }
+.dialog-close { display: grid; width: 29px; height: 29px; place-items: center; border: 1px solid #e6ece9; border-radius: 7px; background: #fff; color: #82918b; cursor: pointer; font-size: 19px; }
+.dialog-close:hover:not(:disabled) { background: #f4f8f6; color: #345d52; }
+.specialty-form { display: flex; flex-direction: column; gap: 16px; }
+.specialty-field label { display: block; margin: 0 0 7px; color: #455a55; font-size: 9px; font-weight: 600; }
+.specialty-field label span { color: #b66b59; }
+.specialty-field input, .specialty-field textarea { width: 100%; padding: 10px 11px; border: 1px solid #dfe8e4; border-radius: 7px; background: #fff; color: #344a46; font-family: inherit; font-size: 9px; resize: vertical; }
+.specialty-field input { height: 37px; }
+.specialty-field textarea { min-height: 88px; line-height: 1.6; }
+.specialty-field input:focus, .specialty-field textarea:focus { border-color: #6ca494; outline: 0; box-shadow: 0 0 0 2px rgba(49, 135, 123, .1); }
+.specialty-field-invalid input { border-color: #d57a6c; background: #fffafa; }
+.specialty-active-toggle { display: flex; align-items: center; gap: 10px; padding: 11px; border: 1px solid #e8efeb; border-radius: 8px; background: #f9fbfa; cursor: pointer; }
+.specialty-active-toggle input { width: 14px; height: 14px; margin: 0; accent-color: #31877b; }
+.specialty-active-toggle span { display: flex; flex-direction: column; gap: 4px; }
+.specialty-active-toggle strong { color: #49625a; font-size: 9px; font-weight: 600; }
+.specialty-active-toggle small { color: #909d97; font-size: 8px; }
+.specialty-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.specialty-cancel-button, .specialty-save-button { display: inline-flex; min-width: 90px; min-height: 35px; align-items: center; justify-content: center; gap: 8px; padding: 0 12px; border: 1px solid #e1e9e5; border-radius: 7px; background: #fff; color: #71817b; cursor: pointer; font-family: inherit; font-size: 9px; font-weight: 600; }
+.specialty-save-button { min-width: 125px; border-color: #174e50; background: #174e50; color: #fff; }
+.specialty-save-button:hover:not(:disabled) { background: #0f4245; }
+.specialty-cancel-button:hover:not(:disabled) { background: #f7faf8; }
+.specialty-save-button:disabled, .specialty-cancel-button:disabled, .dialog-close:disabled { cursor: wait; opacity: .65; }
+
+@media (max-width: 1180px) {
+  .specialty-list-header { align-items: flex-start; flex-direction: column; }
+  .specialty-filters { width: 100%; }
+  .specialty-search-box { flex: 1; }
+}
