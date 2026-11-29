@@ -2,6 +2,7 @@ package org.example.backend.repository;
 
 import org.example.backend.entity.Appointment;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -9,11 +10,9 @@ import org.example.backend.enums.AppointmentStatus;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 
 @Repository
-public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
+public interface AppointmentRepository extends JpaRepository<Appointment, Long>, JpaSpecificationExecutor<Appointment> {
 
     boolean existsByPatientProfileId(Long patientProfileId);
 
@@ -88,30 +87,5 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
                                @Param("status") AppointmentStatus status, @Param("fromTime") Instant fromTime,
                                @Param("toTime") Instant toTime);
 
-    @Query(value = """
-            SELECT a FROM Appointment a
-            JOIN FETCH a.patientProfile p
-            JOIN FETCH a.doctor d JOIN FETCH d.account
-            JOIN FETCH a.service
-            JOIN FETCH a.slot s
-            WHERE (:doctorId IS NULL OR d.id = :doctorId)
-              AND (:specialtyId IS NULL OR d.specialty.id = :specialtyId)
-              AND (:status IS NULL OR a.status = :status)
-              AND (:fromTime IS NULL OR s.startTime >= :fromTime)
-              AND (:toTime IS NULL OR s.startTime <= :toTime)
-            ORDER BY s.startTime DESC, a.id DESC
-            """,
-            countQuery = """
-            SELECT count(a) FROM Appointment a
-            JOIN a.doctor d JOIN a.slot s
-            WHERE (:doctorId IS NULL OR d.id = :doctorId)
-              AND (:specialtyId IS NULL OR d.specialty.id = :specialtyId)
-              AND (:status IS NULL OR a.status = :status)
-              AND (:fromTime IS NULL OR s.startTime >= :fromTime)
-              AND (:toTime IS NULL OR s.startTime <= :toTime)
-            """)
-    Page<Appointment> searchAdminAppointments(@Param("doctorId") Long doctorId,
-            @Param("specialtyId") Long specialtyId, @Param("status") AppointmentStatus status,
-            @Param("fromTime") Instant fromTime, @Param("toTime") Instant toTime, Pageable pageable);
 }
 

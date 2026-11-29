@@ -2,3 +2,6 @@
 .vscode
 
 .env
+
+.agents
+skills-lock.json
