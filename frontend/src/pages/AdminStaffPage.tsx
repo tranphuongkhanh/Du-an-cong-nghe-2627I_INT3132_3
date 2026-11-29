@@ -94,7 +94,12 @@ export default function AdminStaffPage() {
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="10.8" cy="10.8" r="6.8" /><path d="M16 16l5 5" /></svg>
               <input aria-label="Tìm nhân viên theo tên, email hoặc số điện thoại" value={keywordDraft} onChange={(event) => setKeywordDraft(event.target.value)} />
             </label>
-            <select aria-label="Lọc theo trạng thái" value={statusDraft} onChange={(event) => setStatusDraft(event.target.value)}>
+            <select aria-label="Lọc theo trạng thái" value={statusDraft} onChange={(event) => {
+              const value = event.target.value
+              setStatusDraft(value)
+              setStatusFilter(value)
+              setKeyword(keywordDraft.trim())
+            }}>
               <option value="">Tất cả trạng thái</option>
               <option value="ACTIVE">Đang hoạt động</option>
               <option value="LOCKED">Đã khóa</option>

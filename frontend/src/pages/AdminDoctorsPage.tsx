@@ -153,11 +153,23 @@ export default function AdminDoctorsPage() {
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="10.8" cy="10.8" r="6.8" /><path d="M16 16l5 5" /></svg>
               <input aria-label="Tìm bác sĩ theo tên" value={keywordDraft} onChange={(event) => setKeywordDraft(event.target.value)} />
             </label>
-            <select aria-label="Lọc theo chuyên khoa" value={specialtyDraft} onChange={(event) => setSpecialtyDraft(event.target.value)}>
+            <select aria-label="Lọc theo chuyên khoa" value={specialtyDraft} onChange={(event) => {
+              const value = event.target.value
+              setSpecialtyDraft(value)
+              setSpecialtyFilter(value)
+              setKeyword(keywordDraft.trim())
+              setPage(0)
+            }}>
               <option value="">Tất cả chuyên khoa</option>
               {specialties.map((specialty) => <option key={specialty.id} value={specialty.id}>{specialty.name}</option>)}
             </select>
-            <select aria-label="Lọc theo trạng thái" value={activeDraft} onChange={(event) => setActiveDraft(event.target.value)}>
+            <select aria-label="Lọc theo trạng thái" value={activeDraft} onChange={(event) => {
+              const value = event.target.value
+              setActiveDraft(value)
+              setActiveFilter(value)
+              setKeyword(keywordDraft.trim())
+              setPage(0)
+            }}>
               <option value="">Tất cả trạng thái</option>
               <option value="true">Đang hoạt động</option>
               <option value="false">Tạm ẩn</option>

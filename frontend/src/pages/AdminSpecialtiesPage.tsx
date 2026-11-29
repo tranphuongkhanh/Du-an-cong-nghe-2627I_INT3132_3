@@ -114,7 +114,12 @@ export default function AdminSpecialtiesPage() {
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><circle cx="10.8" cy="10.8" r="6.8" /><path d="M16 16l5 5" /></svg>
               <input aria-label="Tìm theo tên hoặc mô tả" value={keywordDraft} onChange={(event) => setKeywordDraft(event.target.value)} />
             </label>
-            <select aria-label="Lọc theo trạng thái" value={activeDraft} onChange={(event) => setActiveDraft(event.target.value)}>
+            <select aria-label="Lọc theo trạng thái" value={activeDraft} onChange={(event) => {
+              const value = event.target.value
+              setActiveDraft(value)
+              setActiveFilter(value)
+              setKeyword(keywordDraft.trim())
+            }}>
               <option value="">Tất cả trạng thái</option>
               <option value="true">Đang hoạt động</option>
               <option value="false">Đang tạm ẩn</option>
