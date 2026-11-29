@@ -96,45 +96,10 @@ public class DoctorServiceImpl implements DoctorService {
 
     @Override
     @Transactional(readOnly = true)
-    public List<DoctorResponse> getAllDoctors(Long specialtyId, String keyword, Boolean active) {
-        String trimmedKeyword = (keyword != null && !keyword.trim().isEmpty()) ? keyword.trim() : null;
-        List<Doctor> doctors;
-
-        if (trimmedKeyword != null) {
-            if (specialtyId != null) {
-                if (active != null) {
-                    doctors = doctorRepository.searchBySpecialtyIdAndKeywordAndActiveWithDetailsOrderByIdDesc(
-                            specialtyId, trimmedKeyword, active);
-                } else {
-                    doctors = doctorRepository.searchBySpecialtyIdAndKeywordWithDetailsOrderByIdDesc(specialtyId,
-                            trimmedKeyword);
-                }
-            } else {
-                if (active != null) {
-                    doctors = doctorRepository.searchByKeywordAndActiveWithDetailsOrderByIdDesc(trimmedKeyword, active);
-                } else {
-                    doctors = doctorRepository.searchByKeywordWithDetailsOrderByIdDesc(trimmedKeyword);
-                }
-            }
-        } else {
-            if (specialtyId != null) {
-                if (active != null) {
-                    doctors = doctorRepository.findBySpecialtyIdAndActiveWithDetailsOrderByIdDesc(specialtyId, active);
-                } else {
-                    doctors = doctorRepository.findBySpecialtyIdWithDetailsOrderByIdDesc(specialtyId);
-                }
-            } else {
-                if (active != null) {
-                    doctors = doctorRepository.findByActiveWithDetailsOrderByIdDesc(active);
-                } else {
-                    doctors = doctorRepository.findAllWithDetailsOrderByIdDesc();
-                }
-            }
-        }
-
-        return doctors.stream()
-                .map(DoctorResponse::fromEntity)
-                .toList();
+    public Page<DoctorResponse> getAllDoctors(Long specialtyId, String keyword, Boolean active, Pageable pageable) {
+        String trimmedKeyword = keyword == null ? "" : keyword.trim();
+        return doctorRepository.searchAdminDoctors(specialtyId, trimmedKeyword, active, pageable)
+                .map(DoctorResponse::fromEntity);
     }
 
     @Override

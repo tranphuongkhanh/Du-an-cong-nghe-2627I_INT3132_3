@@ -16,7 +16,7 @@ public interface DoctorService {
 
     DoctorResponse createDoctor(CreateDoctorRequest request);
 
-    List<DoctorResponse> getAllDoctors(Long specialtyId, String keyword, Boolean active);
+    Page<DoctorResponse> getAllDoctors(Long specialtyId, String keyword, Boolean active, Pageable pageable);
 
     DoctorResponse getDoctorById(Long id);
 

@@ -16,6 +16,10 @@ import org.example.backend.service.DoctorService;
 import org.example.backend.service.DoctorScheduleService;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,6 +33,23 @@ public class AdminDoctorController {
 
     private final DoctorService doctorService;
     private final DoctorScheduleService doctorScheduleService;
+
+    @GetMapping
+    @Operation(
+            summary = "Danh sách bác sĩ (Admin)",
+            description = "Tìm kiếm và lọc danh sách bác sĩ theo chuyên khoa, từ khóa và trạng thái hoạt động. Hỗ trợ phân trang với page (bắt đầu từ 0), size (mặc định 10), sắp xếp ID giảm dần."
+    )
+    public ResponseEntity<ApiResponse<Page<DoctorResponse>>> getAllDoctors(
+            @Parameter(description = "Lọc theo ID chuyên khoa")
+            @RequestParam(required = false) Long specialtyId,
+            @Parameter(description = "Từ khóa tìm theo tên bác sĩ")
+            @RequestParam(required = false) String keyword,
+            @Parameter(description = "Lọc theo trạng thái hoạt động")
+            @RequestParam(required = false) Boolean active,
+            @PageableDefault(size = 10, sort = "id", direction = Sort.Direction.DESC) Pageable pageable) {
+        Page<DoctorResponse> response = doctorService.getAllDoctors(specialtyId, keyword, active, pageable);
+        return ResponseEntity.ok(ApiResponse.success(response));
+    }
 
     @PostMapping
     @Operation(

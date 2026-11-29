@@ -293,6 +293,7 @@ Các API của lễ tân chỉ trả thông tin hành chính của bệnh nhân 
 | GET, POST | /admin/services | ADMIN | Danh sách, thêm dịch vụ và giá |
 | PUT, PATCH | /admin/services/{id} | ADMIN | Sửa dịch vụ, đổi giá, bật hoặc tắt active |
 | GET | /admin/users | ADMIN | Tìm tài khoản theo role, status, q |
+| GET | /admin/doctors | ADMIN | Danh sách bác sĩ, lọc specialtyId, keyword, active; phân trang với page (bắt đầu từ 0), size (mặc định 10), sắp xếp ID giảm dần |
 | POST | /admin/doctors | ADMIN | Tạo tài khoản bác sĩ cùng hồ sơ bác sĩ trong một transaction |
 | PUT | /admin/doctors/{id} | ADMIN | Sửa hồ sơ bác sĩ, kích hoạt hoặc ẩn khỏi danh sách |
 | POST | /admin/staff | ADMIN | Tạo tài khoản lễ tân hoặc Admin |
