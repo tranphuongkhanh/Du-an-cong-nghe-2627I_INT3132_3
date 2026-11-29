@@ -51,7 +51,7 @@ export default function SpecialtyFormDialog({
     <div className="specialty-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !saving) onClose() }}>
       <section className="specialty-dialog" role="dialog" aria-modal="true" aria-labelledby="specialty-dialog-title">
         <div className="specialty-dialog-heading">
-          <div><p className="dialog-kicker">DANH MỤC KHÁM</p><h2 id="specialty-dialog-title">{specialty ? 'Sửa chuyên khoa' : 'Thêm chuyên khoa'}</h2></div>
+          <div><h2 id="specialty-dialog-title">{specialty ? 'Sửa chuyên khoa' : 'Thêm chuyên khoa'}</h2></div>
           <button className="dialog-close" type="button" onClick={onClose} disabled={saving} aria-label="Đóng">×</button>
         </div>
         <NoticeBox notice={notice} />

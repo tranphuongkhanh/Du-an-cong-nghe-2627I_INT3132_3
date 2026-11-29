@@ -1,0 +1,156 @@
+.team-heading { display: flex; align-items: center; justify-content: space-between; gap: 25px; margin-bottom: 21px; }
+.team-heading h1 { margin: 0; color: #203a39; font: 700 24px/1.25 'Manrope', 'Be Vietnam Pro', sans-serif; letter-spacing: -.045em; }
+.team-heading p { margin: 7px 0 0; color: #86948f; font-size: 14px; }
+.team-create-button { display: inline-flex; min-height: 40px; align-items: center; justify-content: center; gap: 8px; padding: 0 15px; border: 0; border-radius: 7px; background: #174e50; color: #fff; cursor: pointer; font-size: 14px; font-weight: 600; box-shadow: 0 4px 10px rgba(18, 76, 80, .12); }
+.team-create-button:hover { background: #0f4245; transform: translateY(-1px); }
+.team-create-button > span { color: #b9e3d5; font-size: 18px; font-weight: 400; }
+
+.team-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 16px 0 14px; }
+.team-metric { position: relative; display: grid; min-height: 112px; grid-template-columns: 40px 1fr; grid-template-rows: auto auto auto; align-content: center; column-gap: 13px; padding: 16px 18px; border: 1px solid #e5ece9; border-radius: 10px; background: #fff; box-shadow: 0 3px 9px rgba(31, 65, 57, .025); }
+.team-metric-icon { display: grid; width: 38px; height: 38px; grid-row: 1 / 4; place-items: center; border-radius: 10px 10px 10px 3px; background: #eaf4ef; color: #398474; }
+.team-metric-icon svg { width: 19px; height: 19px; }
+.team-metric-staff { background: #eef1f8; color: #697ea3; }
+.team-metric-rating { background: #fbf4e7; color: #b28a43; }
+.team-metric-label { color: #7d8c87; font-size: 14px; font-weight: 600; }
+.team-metric strong { margin-top: 2px; color: #243d3b; font: 700 22px/1.2 'Manrope', sans-serif; }
+.team-metric small { margin-top: 2px; color: #94a19c; font-size: 14px; }
+
+.team-list-panel { overflow: hidden; border: 1px solid #e5ece9; border-radius: 11px; background: #fff; box-shadow: 0 3px 9px rgba(31, 65, 57, .025); }
+.team-list-header { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 18px 20px 14px; }
+.team-list-header h2 { margin: 0; color: #2d4441; font: 700 16px/1.35 'Manrope', 'Be Vietnam Pro', sans-serif; }
+.team-list-header p { margin: 5px 0 0; color: #95a19d; font-size: 14px; }
+.team-filters { display: flex; align-items: center; gap: 8px; }
+.team-search-box { display: flex; width: 240px; height: 38px; align-items: center; gap: 8px; padding: 0 10px; border: 1px solid #e3ebe7; border-radius: 7px; background: #fbfcfb; }
+.team-search-box:focus-within { border-color: #6ca494; box-shadow: 0 0 0 2px rgba(49, 135, 123, .09); }
+.team-search-box svg { width: 16px; height: 16px; flex: 0 0 16px; color: #91a19a; }
+.team-search-box input { width: 100%; min-width: 0; border: 0; outline: 0; background: transparent; color: #40544e; font-family: inherit; font-size: 14px; }
+.team-filters select { height: 38px; padding: 0 28px 0 10px; border: 1px solid #e3ebe7; border-radius: 7px; background: #fff; color: #667772; font-family: inherit; font-size: 14px; }
+.team-filter-button { height: 38px; padding: 0 14px; border: 1px solid #dbe7e1; border-radius: 7px; background: #eff6f2; color: #356c5e; cursor: pointer; font-size: 14px; font-weight: 600; }
+.team-filter-button:hover { background: #e4f0e9; }
+.team-tabs { display: flex; gap: 3px; padding: 0 20px; border-bottom: 1px solid #edf1ef; }
+.team-tabs button { position: relative; display: inline-flex; min-height: 42px; align-items: center; gap: 8px; padding: 0 12px; border: 0; background: transparent; color: #768680; cursor: pointer; font-family: inherit; font-size: 14px; font-weight: 500; }
+.team-tabs button.active { color: #174e50; font-weight: 600; }
+.team-tabs button.active::after { position: absolute; right: 10px; bottom: -1px; left: 10px; height: 2px; border-radius: 2px 2px 0 0; background: #398474; content: ''; }
+.team-tabs button span { display: grid; min-width: 24px; height: 24px; place-items: center; padding: 0 5px; border-radius: 12px; background: #f0f4f2; color: #6e7e77; font-size: 14px; }
+.team-tabs button.active span { background: #e6f2ec; color: #357866; }
+.team-table-scroll { overflow-x: auto; }
+.team-table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
+.team-table th { height: 42px; padding: 0 16px; border-bottom: 1px solid #edf1ef; background: #fafcfb; color: #97a39e; font-size: 14px; font-weight: 700; letter-spacing: .06em; }
+.team-table td { padding: 12px 16px; border-bottom: 1px solid #f0f3f1; color: #60716c; font-size: 14px; }
+.team-table tbody tr:last-child td { border-bottom: 0; }
+.team-table tbody tr:hover { background: #fcfdfc; }
+.team-clickable-row { cursor: pointer; }
+.team-clickable-row:focus-visible { outline: 2px solid #6ca494; outline-offset: -2px; }
+.team-person { display: flex; min-width: 210px; align-items: center; gap: 11px; }
+.team-avatar { display: grid; width: 38px; height: 38px; flex: 0 0 38px; place-items: center; border-radius: 12px 12px 12px 4px; background: #e8f3ed; color: #347b68; font: 700 16px 'Manrope', sans-serif; }
+.team-avatar-staff { background: #edf0f8; color: #647a9e; }
+.team-person > span:last-child { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
+.team-person strong { max-width: 290px; overflow: hidden; color: #354e48; font-size: 14px; font-weight: 600; text-overflow: ellipsis; }
+.team-person small, .team-secondary { color: #94a19c; font-size: 14px; }
+.team-role { display: block; color: #4b625b; font-size: 14px; font-weight: 600; }
+.team-secondary { display: block; margin-top: 3px; }
+.team-status { display: inline-flex; min-height: 28px; align-items: center; gap: 7px; padding: 0 9px; border-radius: 20px; background: #e9f4ed; color: #43816a; font-size: 14px; font-weight: 600; }
+.team-status i { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.team-status.is-inactive { background: #f7f0e7; color: #9a7847; }
+.team-row-actions { display: flex; align-items: center; gap: 7px; }
+.team-edit-button, .team-toggle-button { display: inline-flex; min-height: 32px; align-items: center; justify-content: center; padding: 0 10px; border: 1px solid #e3ebe7; border-radius: 6px; background: #fff; color: #60766d; cursor: pointer; font-family: inherit; font-size: 14px; font-weight: 600; }
+.team-edit-button:hover { border-color: #bad2c7; background: #f5faf7; color: #286956; }
+.team-toggle-button { border-color: #dfe9e3; background: #f5f9f6; color: #47735f; }
+.team-toggle-button.is-disable-action { border-color: #f0e4dc; background: #fff9f6; color: #9f6e54; }
+.team-toggle-button:disabled { cursor: wait; opacity: .65; }
+.team-state { display: flex; min-height: 190px; align-items: center; justify-content: center; gap: 10px; color: #87958f; font-size: 14px; }
+.team-empty { flex-direction: column; gap: 6px; }
+.team-empty strong { color: #50645e; font-size: 15px; }
+.team-empty span { color: #929f99; font-size: 14px; }
+.team-pagination { display: flex; min-height: 58px; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 16px; border-top: 1px solid #edf1ef; color: #788781; font-size: 14px; }
+.team-pagination > div { display: flex; align-items: center; gap: 10px; }
+.team-pagination button { min-height: 34px; padding: 0 11px; border: 1px solid #e0e9e4; border-radius: 6px; background: #fff; color: #49645b; cursor: pointer; font: inherit; }
+.team-pagination button:hover:not(:disabled) { border-color: #bad2c7; background: #f5faf7; }
+.team-pagination button:disabled { color: #a8b3ae; cursor: not-allowed; }
+
+.team-modal-backdrop { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; overflow-y: auto; padding: 24px; background: rgba(19, 44, 42, .36); backdrop-filter: blur(3px); }
+.team-dialog { width: min(100%, 640px); max-height: min(860px, calc(100vh - 48px)); overflow-y: auto; padding: 24px 26px 22px; border: 1px solid rgba(18, 76, 80, .1); border-radius: 17px; background: #fff; box-shadow: 0 22px 65px rgba(15, 45, 41, .2); }
+.team-dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 18px; }
+.team-dialog-kicker { margin: 0 0 6px; color: #739389; font-size: 14px; font-weight: 700; letter-spacing: .1em; }
+.team-dialog-heading h2 { margin: 0; color: #24423e; font: 700 21px 'Manrope', 'Be Vietnam Pro', sans-serif; letter-spacing: -.035em; }
+.team-form { display: flex; flex-direction: column; gap: 14px; }
+.team-field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+.team-field { min-width: 0; }
+.team-field label { display: block; margin: 0 0 6px; color: #455a55; font-size: 14px; font-weight: 600; }
+.team-field label span { color: #b66b59; }
+.team-field input, .team-field select, .team-field textarea { width: 100%; min-height: 40px; padding: 8px 10px; border: 1px solid #dfe8e4; border-radius: 7px; background: #fff; color: #344a46; font-family: inherit; font-size: 14px; }
+.team-field textarea { min-height: 78px; resize: vertical; }
+.team-field input:focus, .team-field select:focus, .team-field textarea:focus { border-color: #6ca494; outline: 0; box-shadow: 0 0 0 2px rgba(49, 135, 123, .1); }
+.team-field input:disabled { background: #f6f8f7; color: #81908a; }
+.team-field-invalid input, .team-field-invalid select { border-color: #d57a6c; background: #fffafa; }
+.team-active-toggle { display: inline-flex; align-items: center; gap: 9px; color: #49625a; cursor: pointer; font-size: 14px; }
+.team-active-toggle input { width: 16px; height: 16px; margin: 0; accent-color: #31877b; }
+.team-dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
+.doctor-detail-back-row { margin: -8px 0 17px; }
+.doctor-back-button { padding: 0; border: 0; background: transparent; color: #4c7b6d; cursor: pointer; font: inherit; font-weight: 600; }
+.doctor-back-button:hover { color: #174e50; text-decoration: underline; text-underline-offset: 3px; }
+.doctor-profile-hero { display: flex; align-items: center; gap: 18px; padding: 24px; border: 1px solid #e5ece9; border-radius: 11px; background: #fff; box-shadow: 0 3px 9px rgba(31, 65, 57, .025); }
+.doctor-detail-avatar { width: 64px; height: 64px; flex-basis: 64px; border-radius: 18px 18px 18px 5px; font-size: 24px; }
+.doctor-profile-main { flex: 1; }
+.doctor-profile-main h1 { margin: 9px 0 3px; color: #203a39; font: 700 24px/1.25 'Manrope', 'Be Vietnam Pro', sans-serif; }
+.doctor-profile-main p { margin: 0; color: #82918b; font-size: 14px; }
+.doctor-detail-edit { min-height: 38px; padding: 0 14px; }
+.doctor-detail-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 14px 0; }
+.doctor-detail-metrics article { display: flex; min-height: 88px; flex-direction: column; justify-content: center; gap: 6px; padding: 15px 18px; border: 1px solid #e5ece9; border-radius: 10px; background: #fff; }
+.doctor-detail-metrics span { color: #80908a; font-size: 14px; }
+.doctor-detail-metrics strong { color: #294440; font: 700 20px 'Manrope', sans-serif; }
+.doctor-detail-card { padding: 21px 22px; border: 1px solid #e5ece9; border-radius: 11px; background: #fff; }
+.doctor-detail-card-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 15px; border-bottom: 1px solid #edf1ef; }
+.doctor-detail-card-heading h2 { margin: 0; color: #2d4441; font: 700 16px 'Manrope', 'Be Vietnam Pro', sans-serif; }
+.doctor-detail-card-heading span { color: #94a19c; font-size: 14px; }
+.doctor-detail-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 19px 24px; margin: 18px 0 22px; }
+.doctor-detail-info-grid div { min-width: 0; }
+.doctor-detail-info-grid dt, .doctor-bio-block h3 { margin: 0 0 6px; color: #87958f; font-size: 14px; font-weight: 500; }
+.doctor-detail-info-grid dd { margin: 0; overflow-wrap: anywhere; color: #3f5750; font-size: 14px; font-weight: 600; }
+.doctor-bio-block { padding-top: 17px; border-top: 1px solid #edf1ef; }
+.doctor-bio-block h3 { color: #455a55; font-weight: 600; }
+.doctor-bio-block p { margin: 0; color: #65766f; font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
+.doctor-detail-backdrop { z-index: 25; }
+.doctor-detail-dialog { width: min(100%, 620px); max-height: min(860px, calc(100vh - 48px)); overflow-y: auto; padding: 24px 26px 22px; border: 1px solid rgba(18, 76, 80, .1); border-radius: 17px; background: #fff; box-shadow: 0 22px 65px rgba(15, 45, 41, .2); animation: card-appear .2s ease-out both; }
+.doctor-detail-dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 18px; }
+.doctor-detail-dialog-heading h2 { margin: 0; color: #24423e; font: 700 21px 'Manrope', 'Be Vietnam Pro', sans-serif; letter-spacing: -.035em; }
+.doctor-detail-identity { display: flex; align-items: center; gap: 14px; padding: 15px; border: 1px solid #e8efeb; border-radius: 9px; background: #f9fbfa; }
+.doctor-detail-identity > div { display: flex; flex-direction: column; align-items: flex-start; gap: 5px; }
+.doctor-detail-identity h3 { margin: 0; color: #294440; font: 700 17px 'Manrope', 'Be Vietnam Pro', sans-serif; }
+.doctor-detail-identity .doctor-detail-avatar { width: 52px; height: 52px; flex-basis: 52px; font-size: 20px; }
+.doctor-detail-dialog-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.doctor-detail-dialog-metrics article { display: flex; min-width: 0; min-height: 74px; flex-direction: column; justify-content: center; gap: 5px; padding: 11px 13px; border: 1px solid #e5ece9; border-radius: 8px; }
+.doctor-detail-dialog-metrics article > span { color: #87958f; font-size: 14px; }
+.doctor-detail-dialog-metrics article > strong { overflow-wrap: anywhere; color: #34534a; font-size: 14px; }
+.doctor-detail-dialog-metrics small { color: #8d9a94; font-weight: 400; }
+.doctor-dialog-info-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px 20px; margin: 17px 0; }
+.doctor-dialog-info-grid div { min-width: 0; }
+.doctor-dialog-info-grid dt, .doctor-dialog-bio h3 { margin: 0 0 5px; color: #87958f; font-size: 14px; font-weight: 500; }
+.doctor-dialog-info-grid dd { margin: 0; overflow-wrap: anywhere; color: #3f5750; font-size: 14px; font-weight: 600; }
+.doctor-dialog-bio { padding-top: 15px; border-top: 1px solid #edf1ef; }
+.doctor-dialog-bio h3 { color: #455a55; font-weight: 600; }
+.doctor-dialog-bio p { margin: 0; color: #65766f; font-size: 14px; line-height: 1.7; white-space: pre-wrap; }
+
+@media (max-width: 1120px) {
+  .team-list-header { align-items: flex-start; flex-direction: column; }
+  .team-filters { width: 100%; }
+  .team-search-box { flex: 1; }
+}
+@media (max-width: 760px) {
+  .team-heading { align-items: flex-start; flex-direction: column; }
+  .team-metrics { grid-template-columns: 1fr; }
+  .team-field-grid { grid-template-columns: 1fr; }
+  .team-pagination { align-items: flex-start; flex-direction: column; }
+  .doctor-profile-hero { align-items: flex-start; flex-wrap: wrap; padding: 18px; }
+  .doctor-detail-edit { margin-left: 82px; }
+  .doctor-detail-metrics { grid-template-columns: 1fr; }
+  .doctor-detail-info-grid { grid-template-columns: 1fr; }
+  .doctor-detail-dialog { max-height: calc(100vh - 24px); padding: 20px 17px; }
+  .doctor-detail-dialog-metrics { grid-template-columns: 1fr; }
+  .doctor-dialog-info-grid { grid-template-columns: 1fr; }
+  .team-filters { align-items: stretch; flex-wrap: wrap; }
+  .team-search-box { min-width: 100%; }
+  .team-modal-backdrop { padding: 12px; }
+  .team-dialog { max-height: calc(100vh - 24px); padding: 20px 17px; }
+}

@@ -7,7 +7,8 @@ type IconName = 'overview' | 'calendar' | 'people' | 'doctor' | 'catalog' | 'set
 
 const managementItems: Array<{ label: string; icon: IconName; target?: string; route?: string }> = [
   { label: 'Lịch hẹn gần đây', icon: 'calendar', target: '#recent-appointments' },
-  { label: 'Bác sĩ & nhân viên', icon: 'doctor' },
+  { label: 'Bác sĩ', icon: 'doctor', route: ROUTES.ADMIN_DOCTORS },
+  { label: 'Nhân viên', icon: 'people', route: ROUTES.ADMIN_STAFF },
   { label: 'Bệnh nhân', icon: 'people' },
   { label: 'Chuyên khoa', icon: 'catalog', route: ROUTES.ADMIN_SPECIALTIES },
   { label: 'Doanh thu', icon: 'activity', target: '#revenue' },
@@ -49,7 +50,7 @@ function RouteNavItem({ label, icon, route, active }: { label: string; icon: Ico
   return <Link className={`admin-nav-item${active ? ' active' : ''}`} to={route} aria-current={active ? 'page' : undefined}><NavIcon name={icon} /><span>{label}</span></Link>
 }
 
-export default function AdminSidebar({ fullName, email, activePage }: { fullName: string; email: string; activePage: 'dashboard' | 'specialties' }) {
+export default function AdminSidebar({ fullName, email, activePage }: { fullName: string; email: string; activePage: 'dashboard' | 'specialties' | 'doctors' | 'staff' }) {
   return (
     <aside className="admin-sidebar">
       <div className="admin-sidebar-brand"><BrandMark to={ROUTES.ADMIN_DASHBOARD} /><span className="admin-unit">HỆ THỐNG QUẢN TRỊ</span></div>
@@ -61,7 +62,7 @@ export default function AdminSidebar({ fullName, email, activePage }: { fullName
         <div className="admin-nav-group">
           <span className="admin-nav-heading">QUẢN LÝ</span>
           {managementItems.map((item) => item.route
-            ? <RouteNavItem key={item.label} label={item.label} icon={item.icon} route={item.route} active={activePage === 'specialties'} />
+            ? <RouteNavItem key={item.label} label={item.label} icon={item.icon} route={item.route} active={item.route === ROUTES.ADMIN_SPECIALTIES ? activePage === 'specialties' : item.route === ROUTES.ADMIN_DOCTORS ? activePage === 'doctors' : activePage === 'staff'} />
             : item.target
               ? <SectionNavItem key={item.label} label={item.label} icon={item.icon} target={item.target} />
               : <DisabledNavItem key={item.label} label={item.label} icon={item.icon} />)}

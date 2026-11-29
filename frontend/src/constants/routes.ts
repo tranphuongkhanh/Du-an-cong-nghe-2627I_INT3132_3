@@ -6,4 +6,6 @@ export const ROUTES = {
   RESET_PASSWORD: '/reset-password',
   ADMIN_DASHBOARD: '/admin/dashboard',
   ADMIN_SPECIALTIES: '/admin/specialties',
+  ADMIN_DOCTORS: '/admin/doctors',
+  ADMIN_STAFF: '/admin/staff',
 } as const

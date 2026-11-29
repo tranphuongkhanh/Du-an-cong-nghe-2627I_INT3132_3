@@ -14,7 +14,7 @@ export default function AdminLayout({
   title, activePage, children,
 }: {
   title: string
-  activePage: 'dashboard' | 'specialties'
+  activePage: 'dashboard' | 'specialties' | 'doctors' | 'staff'
   children: ReactNode
 }) {
   const { session, logout } = useAuthSession()

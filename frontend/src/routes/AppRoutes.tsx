@@ -3,6 +3,8 @@ import AuthLayout from '../layouts/AuthLayout'
 import AuthenticatedPage from '../pages/AuthenticatedPage'
 import AdminDashboardPage from '../pages/AdminDashboardPage'
 import AdminSpecialtiesPage from '../pages/AdminSpecialtiesPage'
+import AdminDoctorsPage from '../pages/AdminDoctorsPage'
+import AdminStaffPage from '../pages/AdminStaffPage'
 import ForgotPasswordPage from '../pages/ForgotPasswordPage'
 import LoginPage from '../pages/LoginPage'
 import RegisterPage from '../pages/RegisterPage'
@@ -22,7 +24,10 @@ export default function AppRoutes() {
 
   if (session) {
     if (session.user.role === 'ADMIN') {
-      return location.pathname === ROUTES.ADMIN_SPECIALTIES ? <AdminSpecialtiesPage /> : <AdminDashboardPage />
+      if (location.pathname === ROUTES.ADMIN_SPECIALTIES) return <AdminSpecialtiesPage />
+      if (location.pathname === ROUTES.ADMIN_DOCTORS) return <AdminDoctorsPage />
+      if (location.pathname === ROUTES.ADMIN_STAFF) return <AdminStaffPage />
+      return <AdminDashboardPage />
     }
     return <AuthLayout><AuthenticatedPage /></AuthLayout>
   }
