@@ -14,11 +14,15 @@ import org.example.backend.repository.*;
 import org.example.backend.service.AppointmentService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import jakarta.persistence.criteria.JoinType;
+import jakarta.persistence.criteria.Predicate;
+import org.springframework.data.jpa.domain.Specification;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -63,7 +67,32 @@ public class AppointmentServiceImpl implements AppointmentService {
         if (profileId != null && !profileRepository.findByIdAndAccountId(profileId, accountId).isPresent()) {
             throw new ResourceNotFoundException("Không tìm thấy hồ sơ bệnh nhân");
         }
-        return appointmentRepository.findMine(accountId, profileId, status, from, to).stream()
+        Specification<Appointment> specification = (root, query, builder) -> {
+            root.fetch("patientProfile", JoinType.INNER);
+            root.fetch("doctor", JoinType.INNER).fetch("account", JoinType.INNER);
+            root.fetch("service", JoinType.INNER);
+            root.fetch("slot", JoinType.INNER);
+            query.distinct(true);
+
+            List<Predicate> predicates = new ArrayList<>();
+            predicates.add(builder.equal(root.get("patientProfile").get("account").get("id"), accountId));
+            if (profileId != null) {
+                predicates.add(builder.equal(root.get("patientProfile").get("id"), profileId));
+            }
+            if (status != null) {
+                predicates.add(builder.equal(root.get("status"), status));
+            }
+            if (from != null) {
+                predicates.add(builder.greaterThanOrEqualTo(root.get("slot").get("startTime"), from));
+            }
+            if (to != null) {
+                predicates.add(builder.lessThanOrEqualTo(root.get("slot").get("startTime"), to));
+            }
+
+            query.orderBy(builder.desc(root.get("slot").get("startTime")));
+            return builder.and(predicates.toArray(Predicate[]::new));
+        };
+        return appointmentRepository.findAll(specification).stream()
                 .map(AppointmentResponse::fromEntity).toList();
     }
 

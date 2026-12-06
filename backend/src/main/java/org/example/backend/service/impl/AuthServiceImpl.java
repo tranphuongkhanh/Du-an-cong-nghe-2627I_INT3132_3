@@ -170,8 +170,11 @@ public class AuthServiceImpl implements AuthService {
             throw new BadRequestException("Tài khoản của bạn đã bị khóa. Vui lòng liên hệ quản trị viên");
         }
 
+        // Email verification is no longer required. Activate legacy accounts that
+        // were left pending by the previous registration flow when they next log in.
         if (account.getStatus() == AccountStatus.PENDING_VERIFY) {
-            throw new BadRequestException("Tài khoản chưa được kích hoạt email. Vui lòng kiểm tra hộp thư để xác thực");
+            account.setStatus(AccountStatus.ACTIVE);
+            account.setEmailVerified(true);
         }
 
         account.setLastLoginAt(Instant.now());
