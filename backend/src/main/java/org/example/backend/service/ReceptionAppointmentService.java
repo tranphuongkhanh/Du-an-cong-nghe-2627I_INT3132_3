@@ -37,7 +37,17 @@ public class ReceptionAppointmentService {
         Instant from = date == null ? null : date.atStartOfDay(CLINIC_ZONE).toInstant();
         Instant to = date == null ? null : date.plusDays(1).atStartOfDay(CLINIC_ZONE).toInstant();
         String keyword = query == null || query.isBlank() ? null : query.trim();
-        return appointments.searchReceptionAppointments(doctorId, specialtyId, status, date, from, to, keyword)
+        List<Appointment> matches;
+        if (date == null) {
+            matches = keyword == null
+                    ? appointments.searchReceptionAppointmentsAnyDateWithoutKeyword(doctorId, specialtyId, status)
+                    : appointments.searchReceptionAppointmentsAnyDate(doctorId, specialtyId, status, keyword);
+        } else {
+            matches = keyword == null
+                    ? appointments.searchReceptionAppointmentsWithoutKeyword(doctorId, specialtyId, status, from, to)
+                    : appointments.searchReceptionAppointments(doctorId, specialtyId, status, from, to, keyword);
+        }
+        return matches
                 .stream().map(AppointmentResponse::fromEntity).toList();
     }
 

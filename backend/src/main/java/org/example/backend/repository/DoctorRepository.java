@@ -51,5 +51,14 @@ public interface DoctorRepository extends JpaRepository<Doctor, Long> {
             @Param("keyword") String keyword,
             org.springframework.data.domain.Pageable pageable
     );
+
+    @Query(value = "SELECT d FROM Doctor d JOIN FETCH d.account a JOIN FETCH d.specialty s " +
+            "WHERE d.active = true AND (:specialtyId IS NULL OR s.id = :specialtyId)",
+            countQuery = "SELECT COUNT(d) FROM Doctor d " +
+                    "WHERE d.active = true AND (:specialtyId IS NULL OR d.specialty.id = :specialtyId)")
+    org.springframework.data.domain.Page<Doctor> searchPublicDoctorsWithoutKeyword(
+            @Param("specialtyId") Long specialtyId,
+            org.springframework.data.domain.Pageable pageable
+    );
 }
 

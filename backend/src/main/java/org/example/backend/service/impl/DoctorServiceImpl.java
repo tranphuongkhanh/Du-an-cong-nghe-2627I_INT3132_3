@@ -170,7 +170,9 @@ public class DoctorServiceImpl implements DoctorService {
     @Transactional(readOnly = true)
     public Page<DoctorResponse> searchPublicDoctors(Long specialtyId, String q, Pageable pageable) {
         String trimmedKeyword = (q != null && !q.trim().isEmpty()) ? q.trim() : null;
-        Page<Doctor> doctors = doctorRepository.searchPublicDoctors(specialtyId, trimmedKeyword, pageable);
+        Page<Doctor> doctors = trimmedKeyword == null
+                ? doctorRepository.searchPublicDoctorsWithoutKeyword(specialtyId, pageable)
+                : doctorRepository.searchPublicDoctors(specialtyId, trimmedKeyword, pageable);
         return doctors.map(DoctorResponse::fromEntity);
     }
 
