@@ -21,6 +21,10 @@ import PatientProfilesPage from '../pages/PatientProfilesPage'
 import PatientMedicalRecordsPage from '../pages/PatientMedicalRecordsPage'
 import PatientNotificationsPage from '../pages/PatientNotificationsPage'
 import PatientAccountPage from '../pages/PatientAccountPage'
+import DoctorHomePage from '../pages/DoctorHomePage'
+import DoctorAppointmentsPage from '../pages/DoctorAppointmentsPage'
+import DoctorSchedulesPage from '../pages/DoctorSchedulesPage'
+import DoctorProfilePage from '../pages/DoctorProfilePage'
 import ForgotPasswordPage from '../pages/ForgotPasswordPage'
 import LoginPage from '../pages/LoginPage'
 import RegisterPage from '../pages/RegisterPage'
@@ -64,6 +68,12 @@ export default function AppRoutes() {
       if (location.pathname === ROUTES.PATIENT_NOTIFICATIONS) return <PatientNotificationsPage />
       if (location.pathname === ROUTES.PATIENT_ACCOUNT) return <PatientAccountPage />
       return <PatientHomePage />
+    }
+    if (session.user.role === 'DOCTOR') {
+      if (location.pathname === ROUTES.DOCTOR_APPOINTMENTS) return <DoctorAppointmentsPage />
+      if (location.pathname === ROUTES.DOCTOR_SCHEDULES) return <DoctorSchedulesPage />
+      if (location.pathname === ROUTES.DOCTOR_PROFILE) return <DoctorProfilePage />
+      return <DoctorHomePage />
     }
     return <AuthLayout><AuthenticatedPage /></AuthLayout>
   }
