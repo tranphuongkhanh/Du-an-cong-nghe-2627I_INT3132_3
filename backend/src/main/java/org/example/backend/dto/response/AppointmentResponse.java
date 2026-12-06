@@ -23,6 +23,7 @@ public class AppointmentResponse {
     private AppointmentStatus status;
     private String reason;
     private BigDecimal fee;
+    private Integer queueNumber;
     private Instant createdAt;
 
     public static AppointmentResponse fromEntity(Appointment a) {
@@ -31,6 +32,6 @@ public class AppointmentResponse {
                 .doctorName(a.getDoctor().getAccount().getFullName()).serviceId(a.getService().getId())
                 .serviceName(a.getService().getName()).slotId(a.getSlot().getId())
                 .startTime(a.getSlot().getStartTime()).endTime(a.getSlot().getEndTime())
-                .status(a.getStatus()).reason(a.getReason()).fee(a.getFee()).createdAt(a.getCreatedAt()).build();
+                .status(a.getStatus()).reason(a.getReason()).fee(a.getFee()).queueNumber(a.getQueueNumber()).createdAt(a.getCreatedAt()).build();
     }
 }
