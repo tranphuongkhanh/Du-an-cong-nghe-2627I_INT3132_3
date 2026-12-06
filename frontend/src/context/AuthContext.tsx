@@ -3,6 +3,8 @@ import type { ReactNode } from 'react'
 import { authService } from '../services/authService'
 import type { AuthData } from '../services/authService'
 
+const LOGOUT_MARKER = 'clinic.auth.logged-out'
+
 interface AuthContextValue {
   session: AuthData | null
   ready: boolean
@@ -20,6 +22,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (refreshStarted.current) return
     refreshStarted.current = true
+    if (localStorage.getItem(LOGOUT_MARKER) === '1') {
+      setReady(true)
+      return
+    }
     authService.refresh()
       .then((response) => {
         if (response.data) setSession(response.data)
@@ -31,13 +37,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(async (identifier: string, password: string) => {
     const response = await authService.login(identifier, password)
     if (!response.data) throw new Error('Máy chủ không trả về thông tin phiên đăng nhập.')
+    localStorage.removeItem(LOGOUT_MARKER)
     setSession(response.data)
     return response.data
   }, [])
 
   const logout = useCallback(async () => {
-    await authService.logout()
-    setSession(null)
+    localStorage.setItem(LOGOUT_MARKER, '1')
+    try {
+      await authService.logout()
+    } catch {
+      // A failed server request must not keep an expired local session active.
+    } finally {
+      setSession(null)
+    }
   }, [])
 
   const value = useMemo(() => ({ session, ready, login, logout }), [session, ready, login, logout])
