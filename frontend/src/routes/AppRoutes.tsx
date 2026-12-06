@@ -12,6 +12,9 @@ import AdminStaffPage from '../pages/AdminStaffPage'
 import AdminRefundsPage from '../pages/AdminRefundsPage'
 import AdminConfigPage from '../pages/AdminConfigPage'
 import AdminAuditLogsPage from '../pages/AdminAuditLogsPage'
+import ReceptionAppointmentsPage from '../pages/ReceptionAppointmentsPage'
+import ReceptionQueuePage from '../pages/ReceptionQueuePage'
+import ReceptionPatientsPage from '../pages/ReceptionPatientsPage'
 import ForgotPasswordPage from '../pages/ForgotPasswordPage'
 import LoginPage from '../pages/LoginPage'
 import RegisterPage from '../pages/RegisterPage'
@@ -42,6 +45,11 @@ export default function AppRoutes() {
       if (location.pathname === ROUTES.ADMIN_CONFIG) return <AdminConfigPage />
       if (location.pathname === ROUTES.ADMIN_AUDIT_LOGS) return <AdminAuditLogsPage />
       return <AdminDashboardPage />
+    }
+    if (session.user.role === 'RECEPTIONIST') {
+      if (location.pathname === ROUTES.RECEPTION_QUEUE) return <ReceptionQueuePage />
+      if (location.pathname === ROUTES.RECEPTION_PATIENTS) return <ReceptionPatientsPage />
+      return <ReceptionAppointmentsPage />
     }
     return <AuthLayout><AuthenticatedPage /></AuthLayout>
   }

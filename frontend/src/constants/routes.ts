@@ -15,4 +15,7 @@ export const ROUTES = {
   ADMIN_REFUNDS: '/admin/refunds',
   ADMIN_CONFIG: '/admin/config',
   ADMIN_AUDIT_LOGS: '/admin/audit-logs',
+  RECEPTION_APPOINTMENTS: '/reception/appointments',
+  RECEPTION_QUEUE: '/reception/queue',
+  RECEPTION_PATIENTS: '/reception/patients',
 } as const

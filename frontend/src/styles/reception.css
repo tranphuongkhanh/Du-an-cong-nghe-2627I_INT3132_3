@@ -1,0 +1,59 @@
+.reception-nav-icon { display: grid; width: 18px; flex: 0 0 18px; place-items: center; color: #9bc7b7; font-size: 17px; }
+.reception-sidebar-note { margin: 0 10px; padding: 12px; border: 1px solid rgba(231,241,237,.1); border-radius: 8px; color: #a6bfba; font-size: 12px; line-height: 1.6; }
+.reception-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; margin-bottom: 18px; }
+.reception-heading h1 { margin: 0; color: #203a39; font: 700 24px/1.25 'Manrope', 'Be Vietnam Pro', sans-serif; letter-spacing: -.045em; }
+.reception-heading p { margin: 7px 0 0; color: #86948f; font-size: 13px; }
+.reception-heading-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.reception-toolbar { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 9px; }
+.reception-toolbar label, .reception-form label { display: flex; min-width: 135px; flex: 1 1 135px; flex-direction: column; gap: 5px; color: #74837d; font-size: 12px; font-weight: 600; }
+.reception-toolbar input, .reception-toolbar select, .reception-form input, .reception-form select, .reception-form textarea { width: 100%; min-width: 0; min-height: 38px; padding: 8px 10px; border: 1px solid #e0e8e4; border-radius: 7px; background: #fff; color: #455a55; font: 13px 'Be Vietnam Pro', sans-serif; }
+.reception-form textarea { min-height: 78px; resize: vertical; }
+.reception-inline-search { display: flex; gap: 7px; }
+.reception-inline-search input { flex: 1; }
+.reception-toolbar input:focus, .reception-toolbar select:focus, .reception-form input:focus, .reception-form select:focus, .reception-form textarea:focus { border-color: #6ca494; outline: 0; box-shadow: 0 0 0 2px rgba(49,135,123,.1); }
+.reception-toolbar .reception-search { flex: 2 1 220px; }
+.reception-primary { display: inline-flex; min-height: 38px; align-items: center; justify-content: center; gap: 7px; padding: 0 14px; border: 0; border-radius: 7px; background: #174e50; color: #fff; cursor: pointer; font: 600 13px 'Be Vietnam Pro', sans-serif; white-space: nowrap; }
+.reception-primary:hover:not(:disabled) { background: #103f42; }
+.reception-primary:disabled { cursor: wait; opacity: .62; }
+.reception-secondary { min-height: 34px; padding: 0 10px; border: 1px solid #e1e9e5; border-radius: 6px; background: #fff; color: #557067; cursor: pointer; font: 600 12px 'Be Vietnam Pro', sans-serif; white-space: nowrap; }
+.reception-secondary:hover:not(:disabled) { border-color: #bfd3c9; background: #f6faf7; }
+.reception-danger { border-color: #f0e4dc; background: #fff9f6; color: #9f6e54; }
+.reception-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.reception-table { width: 100%; border-collapse: collapse; text-align: left; white-space: nowrap; }
+.reception-table th { height: 41px; padding: 0 14px; border-top: 1px solid #edf1ef; border-bottom: 1px solid #edf1ef; background: #fafcfb; color: #97a39e; font-size: 11px; font-weight: 700; letter-spacing: .04em; }
+.reception-table td { padding: 11px 14px; border-bottom: 1px solid #f0f3f1; color: #5f716b; font-size: 12px; vertical-align: middle; }
+.reception-table tbody tr:hover { background: #fbfdfb; }
+.reception-table td strong { display: block; color: #425a53; font-weight: 600; }
+.reception-table td small { display: block; margin-top: 4px; color: #98a49f; font-size: 11px; }
+.reception-empty { display: flex; min-height: 155px; align-items: center; justify-content: center; flex-direction: column; gap: 7px; color: #87958f; font-size: 12px; text-align: center; }
+.reception-empty strong { color: #50645e; font-size: 14px; }
+.reception-person { display: flex; min-width: 175px; align-items: center; gap: 9px; }
+.reception-person > span:first-child { display: grid; width: 34px; height: 34px; flex: 0 0 34px; place-items: center; border-radius: 11px 11px 11px 3px; background: #e8f3ed; color: #347b68; font: 700 14px 'Manrope', sans-serif; }
+.reception-person > span:last-child { display: flex; flex-direction: column; gap: 3px; }
+.reception-patient-choices { display: flex; max-height: 180px; flex-direction: column; overflow-y: auto; border: 1px solid #e3ebe7; border-radius: 7px; }
+.reception-patient-choices button { display: flex; min-height: 39px; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; border: 0; border-bottom: 1px solid #edf1ef; background: #fff; color: #52685f; cursor: pointer; text-align: left; }
+.reception-patient-choices button:last-child { border-bottom: 0; }
+.reception-patient-choices button:hover { background: #f5faf7; }
+.reception-patient-choices button span:last-child { color: #8c9993; font-size: 11px; }
+.reception-slot-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; max-height: 190px; overflow-y: auto; }
+.reception-slot { min-height: 38px; border: 1px solid #e0e8e4; border-radius: 7px; background: #fff; color: #59746a; cursor: pointer; font: 600 12px 'Be Vietnam Pro', sans-serif; }
+.reception-slot:hover, .reception-slot.selected { border-color: #75a994; background: #edf6f0; color: #285f4e; }
+.reception-form { display: flex; flex-direction: column; gap: 12px; }
+.reception-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.reception-selected-patient { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 12px; border: 1px solid #deebe3; border-radius: 8px; background: #f6faf7; color: #49675b; font-size: 12px; }
+.reception-selected-patient button { border: 0; background: transparent; color: #658b7a; cursor: pointer; font-size: 12px; }
+.reception-detail-actions { display: flex; flex-wrap: wrap; gap: 7px; padding-top: 13px; border-top: 1px solid #edf1ef; }
+.reception-modal-notice { margin-bottom: 11px; }
+.reception-queue-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 11px; margin-bottom: 14px; }
+.reception-queue-cards article { display: flex; min-height: 87px; flex-direction: column; justify-content: center; gap: 5px; padding: 13px 16px; border: 1px solid #e5ece9; border-radius: 10px; background: #fff; }
+.reception-queue-cards span { color: #7d8c87; font-size: 12px; font-weight: 600; }
+.reception-queue-cards strong { color: #243d3b; font: 700 22px 'Manrope', sans-serif; }
+.reception-queue-ticket { color: #347b68 !important; font: 700 16px 'Manrope', sans-serif; }
+.reception-affected-list { display: flex; flex-direction: column; gap: 8px; }
+.reception-affected-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 13px; border: 1px solid #e7eeea; border-radius: 8px; background: #fff; }
+.reception-affected-row p { margin: 4px 0 0; color: #8a9992; font-size: 11px; }
+.reception-note { margin: 12px 0 0; color: #8a9992; font-size: 11px; line-height: 1.6; }
+.reception-page-state { display: flex; min-height: 150px; align-items: center; justify-content: center; flex-direction: column; gap: 8px; color: #84928c; font-size: 12px; text-align: center; }
+.reception-page-state strong { color: #50645e; font-size: 14px; }
+@media (max-width: 980px) { .reception-toolbar label { flex-basis: 155px; } }
+@media (max-width: 760px) { .reception-heading { align-items: flex-start; flex-direction: column; } .reception-heading-actions { width: 100%; } .reception-heading-actions button { flex: 1; } .reception-toolbar label, .reception-toolbar .reception-search { min-width: 100%; flex-basis: 100%; } .reception-toolbar > button { width: 100%; } .reception-form-grid, .reception-queue-cards { grid-template-columns: 1fr; } .reception-slot-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .reception-affected-row { align-items: flex-start; flex-direction: column; } }
