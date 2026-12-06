@@ -15,8 +15,8 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
             WHERE (:accountId IS NULL OR a.accountId = :accountId)
               AND (:patientProfileId IS NULL OR a.patientProfileId = :patientProfileId)
               AND (:action IS NULL OR a.action = :action)
-              AND (:fromTime IS NULL OR a.createdAt >= :fromTime)
-              AND (:toTime IS NULL OR a.createdAt <= :toTime)
+              AND a.createdAt >= COALESCE(:fromTime, a.createdAt)
+              AND a.createdAt <= COALESCE(:toTime, a.createdAt)
             ORDER BY a.createdAt DESC, a.id DESC
             """,
             countQuery = """
@@ -24,8 +24,8 @@ public interface AuditLogRepository extends JpaRepository<AuditLog, Long> {
             WHERE (:accountId IS NULL OR a.accountId = :accountId)
               AND (:patientProfileId IS NULL OR a.patientProfileId = :patientProfileId)
               AND (:action IS NULL OR a.action = :action)
-              AND (:fromTime IS NULL OR a.createdAt >= :fromTime)
-              AND (:toTime IS NULL OR a.createdAt <= :toTime)
+              AND a.createdAt >= COALESCE(:fromTime, a.createdAt)
+              AND a.createdAt <= COALESCE(:toTime, a.createdAt)
             """)
     Page<AuditLog> search(@Param("accountId") Long accountId,
             @Param("patientProfileId") Long patientProfileId,
