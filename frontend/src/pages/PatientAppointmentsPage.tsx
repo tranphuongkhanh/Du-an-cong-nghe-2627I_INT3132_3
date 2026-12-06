@@ -1,0 +1,172 @@
+import { useEffect, useMemo, useState } from 'react'
+import type { FormEvent } from 'react'
+import NoticeBox from '../components/ui/NoticeBox'
+import { PatientEmpty, PatientHeading, PatientStatus } from '../components/patient/PatientUi'
+import PatientLayout from '../layouts/PatientLayout'
+import { useAuthSession } from '../hooks/useAuthSession'
+import { patientService } from '../services/patientService'
+import type { Appointment, ClinicService, Doctor, Payment, PatientProfile, Specialty, TimeSlot } from '../services/patientService'
+import { formatClinicDateTime, formatVnd } from '../utils/dates'
+import { getErrorMessage } from '../utils/apiErrors'
+
+type BookingMode = 'new' | 'reschedule'
+const ymd = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+const apiDate = (value: string) => { const [year, month, day] = value.split('-'); return `${day}-${month}-${year}` }
+
+export default function PatientAppointmentsPage() {
+  const { session } = useAuthSession()
+  const token = session?.accessToken || ''
+  const [appointments, setAppointments] = useState<Appointment[]>([])
+  const [payments, setPayments] = useState<Payment[]>([])
+  const [profiles, setProfiles] = useState<PatientProfile[]>([])
+  const [specialties, setSpecialties] = useState<Specialty[]>([])
+  const [doctors, setDoctors] = useState<Doctor[]>([])
+  const [services, setServices] = useState<ClinicService[]>([])
+  const [slots, setSlots] = useState<TimeSlot[]>([])
+  const [statusFilter, setStatusFilter] = useState('')
+  const [profileFilter, setProfileFilter] = useState('')
+  const [mode, setMode] = useState<BookingMode>('new')
+  const [bookingOpen, setBookingOpen] = useState(false)
+  const [selectedAppointment, setSelectedAppointment] = useState<Appointment | null>(null)
+  const [specialtyId, setSpecialtyId] = useState('')
+  const [doctorId, setDoctorId] = useState('')
+  const [profileId, setProfileId] = useState('')
+  const [serviceId, setServiceId] = useState('')
+  const [slotId, setSlotId] = useState('')
+  const [visitDate, setVisitDate] = useState(ymd(new Date(Date.now() + 86400000)))
+  const [reasonText, setReasonText] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [modalError, setModalError] = useState('')
+  const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
+  const [refresh, setRefresh] = useState(0)
+  const [reviewAppointment, setReviewAppointment] = useState<Appointment | null>(null)
+  const [rating, setRating] = useState('5')
+  const [reviewComment, setReviewComment] = useState('')
+
+  useEffect(() => {
+    if (!token) return
+    let active = true
+    setLoading(true); setError('')
+    Promise.all([patientService.appointments(token), patientService.profiles(token), patientService.payments(token), patientService.specialties(token), patientService.services(token)])
+      .then(([appt, prof, pay, specs, clinicServices]) => {
+        if (!active) return
+        setAppointments(appt.data || []); setProfiles(prof.data || []); setPayments(pay.data || [])
+        setSpecialties(specs.data || []); setServices(clinicServices.data || [])
+      }).catch((reason: unknown) => { if (active) setError(getErrorMessage(reason)) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [token, refresh])
+
+  useEffect(() => {
+    if (!token) return
+    let active = true
+    patientService.doctors(token, specialtyId ? Number(specialtyId) : undefined)
+      .then((result) => { if (active) setDoctors(result.data?.content || []) })
+      .catch(() => { if (active) setDoctors([]) })
+    return () => { active = false }
+  }, [token, specialtyId])
+
+  useEffect(() => {
+    if (!token || !doctorId || !visitDate) { setSlots([]); return }
+    let active = true
+    setSlots([]); setSlotId('')
+    patientService.slots(token, Number(doctorId), apiDate(visitDate), apiDate(visitDate))
+      .then((result) => { if (active) setSlots((result.data || []).filter((slot) => slot.status === 'AVAILABLE')) })
+      .catch((reason: unknown) => { if (active) setModalError(getErrorMessage(reason)) })
+    return () => { active = false }
+  }, [token, doctorId, visitDate])
+
+  const visibleAppointments = useMemo(() => appointments.filter((item) => (!statusFilter || item.status === statusFilter) && (!profileFilter || item.profileId === Number(profileFilter))), [appointments, statusFilter, profileFilter])
+  const doctorChoices = doctors.filter((doctor) => !specialtyId || doctor.specialtyId === Number(specialtyId))
+  const serviceChoices = services.filter((service) => !specialtyId || service.specialtyId === Number(specialtyId))
+
+  function openNewBooking() {
+    setMode('new'); setSelectedAppointment(null); setBookingOpen(true); setModalError('')
+    setProfileId(profiles[0] ? String(profiles[0].id) : ''); setSpecialtyId(''); setDoctorId(''); setServiceId(''); setSlotId(''); setReasonText('')
+    setVisitDate(ymd(new Date(Date.now() + 86400000)))
+  }
+  function openReschedule(appointment: Appointment) {
+    const doctor = doctors.find((item) => item.id === appointment.doctorId)
+    setMode('reschedule'); setSelectedAppointment(appointment); setBookingOpen(true); setModalError('')
+    setProfileId(String(appointment.profileId)); setSpecialtyId(doctor?.specialtyId ? String(doctor.specialtyId) : '')
+    setDoctorId(String(appointment.doctorId)); setServiceId(String(appointment.serviceId)); setSlotId(''); setReasonText(appointment.reason || '')
+    setVisitDate(ymd(new Date(Date.now() + 86400000)))
+  }
+  async function reload() { setRefresh((value) => value + 1) }
+
+  async function submitBooking(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setSaving(true); setModalError('')
+    try {
+      if (mode === 'reschedule' && selectedAppointment) {
+        await patientService.rescheduleAppointment(token, selectedAppointment.id, Number(slotId))
+        setNotice({ kind: 'success', text: 'Đã gửi yêu cầu đổi khung giờ khám.' })
+      } else {
+        await patientService.createAppointment(token, { profileId: Number(profileId), slotId: Number(slotId), serviceId: Number(serviceId), reason: reasonText.trim() })
+        setNotice({ kind: 'success', text: 'Đặt lịch thành công. Vui lòng thanh toán trong thời gian giữ chỗ để xác nhận lịch.' })
+      }
+      setBookingOpen(false); reload()
+    } catch (reason) { setModalError(getErrorMessage(reason)) }
+    finally { setSaving(false) }
+  }
+
+  async function cancelAppointment(appointment: Appointment) {
+    if (!window.confirm(`Hủy lịch khám ${appointment.serviceName} lúc ${formatClinicDateTime(appointment.startTime)}?`)) return
+    try { await patientService.cancelAppointment(token, appointment.id, 'Bệnh nhân yêu cầu hủy'); setNotice({ kind: 'success', text: 'Đã hủy lịch khám.' }); reload() }
+    catch (reason) { setNotice({ kind: 'error', text: getErrorMessage(reason) }) }
+  }
+
+  async function startPayment(appointment: Appointment) {
+    try {
+      const result = await patientService.createPayment(token, appointment.id)
+      if (!result.data?.paymentUrl) throw new Error('Cổng thanh toán chưa trả về liên kết. Vui lòng thử lại sau.')
+      window.location.assign(result.data.paymentUrl)
+    } catch (reason) { setNotice({ kind: 'error', text: getErrorMessage(reason) }) }
+  }
+
+  async function submitReview(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault(); if (!reviewAppointment) return
+    setSaving(true)
+    try { await patientService.review(token, reviewAppointment.id, { rating: Number(rating), comment: reviewComment.trim() }); setNotice({ kind: 'success', text: 'Cảm ơn bạn đã gửi đánh giá.' }); setReviewAppointment(null); setReviewComment('') }
+    catch (reason) { setNotice({ kind: 'error', text: getErrorMessage(reason) }) }
+    finally { setSaving(false) }
+  }
+
+  return <PatientLayout title="Lịch khám" activePage="appointments">
+    <PatientHeading title="Lịch khám của tôi" description="Đặt lịch mới, theo dõi trạng thái và quản lý các buổi khám." action={<button className="patient-primary" type="button" onClick={openNewBooking}>＋ Đặt lịch khám</button>} />
+    <NoticeBox notice={notice} />
+    <section className="patient-card patient-filter-card"><label>Lọc theo hồ sơ<select value={profileFilter} onChange={(event) => setProfileFilter(event.target.value)}><option value="">Tất cả hồ sơ</option>{profiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.fullName}</option>)}</select></label><label>Trạng thái<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="">Tất cả trạng thái</option>{[['PENDING','Chờ xác nhận'],['CONFIRMED','Đã xác nhận'],['CHECKED_IN','Đã tiếp nhận'],['IN_PROGRESS','Đang khám'],['COMPLETED','Đã hoàn tất'],['CANCELLED','Đã hủy'],['NO_SHOW','Không đến khám']].map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label><button className="patient-soft-button" type="button" onClick={reload}>Làm mới</button></section>
+    <NoticeBox notice={error ? { kind: 'error', text: error } : null} />
+    <section className="patient-card patient-table-card"><div className="patient-panel-head"><div><h2>Danh sách lịch hẹn</h2><p>{visibleAppointments.length} lịch hẹn</p></div></div>
+      {loading ? <PatientEmpty title="Đang tải lịch khám…" /> : visibleAppointments.length ? <div className="patient-table-scroll"><table className="patient-table"><thead><tr><th>Thời gian</th><th>Người khám</th><th>Bác sĩ & dịch vụ</th><th>Chi phí</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>{visibleAppointments.slice().sort((a,b) => b.startTime.localeCompare(a.startTime)).map((appointment) => {
+        const paid = payments.some((payment) => payment.appointmentId === appointment.id && payment.status === 'PAID')
+        const manageable = ['PENDING','CONFIRMED'].includes(appointment.status) && new Date(appointment.startTime).getTime() - Date.now() > 2 * 60 * 60 * 1000
+        return <tr key={appointment.id}><td><strong>{formatClinicDateTime(appointment.startTime)}</strong></td><td>{appointment.patientName}</td><td><strong>{appointment.doctorName}</strong><small>{appointment.serviceName}</small></td><td>{formatVnd(appointment.fee)}</td><td><PatientStatus value={appointment.status} />{appointment.status === 'PENDING' && <small>{paid ? 'Đã thanh toán' : 'Chưa thanh toán'}</small>}</td><td><div className="patient-actions">
+          {appointment.status === 'PENDING' && !paid && <button className="patient-soft-button" type="button" onClick={() => startPayment(appointment)}>Thanh toán</button>}
+          {manageable && <button className="patient-soft-button" type="button" onClick={() => openReschedule(appointment)}>Đổi lịch</button>}
+          {manageable && <button className="patient-soft-button patient-danger" type="button" onClick={() => cancelAppointment(appointment)}>Hủy</button>}
+          {appointment.status === 'COMPLETED' && <button className="patient-soft-button" type="button" onClick={() => { setReviewAppointment(appointment); setRating('5') }}>Đánh giá</button>}
+        </div></td></tr>
+      })}</tbody></table></div> : <PatientEmpty title="Chưa có lịch hẹn phù hợp" detail="Chọn đặt lịch khám để tìm bác sĩ và khung giờ còn trống." />}
+    </section>
+    <section className="patient-card patient-table-card"><div className="patient-panel-head"><div><h2>Lịch sử thanh toán</h2><p>Các giao dịch gắn với lịch khám của bạn</p></div></div>{payments.length ? <div className="patient-table-scroll"><table className="patient-table"><thead><tr><th>Mã giao dịch</th><th>Mã lịch khám</th><th>Ngày tạo</th><th>Số tiền</th><th>Hình thức</th><th>Trạng thái</th></tr></thead><tbody>{payments.map((payment) => <tr key={payment.id}><td>#{payment.txnRef || payment.id}</td><td>#{payment.appointmentId}</td><td>{formatClinicDateTime(payment.createdAt)}</td><td>{formatVnd(payment.amount)}</td><td>{payment.method || payment.gateway || '—'}</td><td><PatientStatus value={payment.status} /></td></tr>)}</tbody></table></div> : <PatientEmpty title="Chưa có giao dịch thanh toán" detail="Lịch sử sẽ được cập nhật sau khi bạn thanh toán lịch khám." />}</section>
+
+    {bookingOpen && <div className="patient-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setBookingOpen(false) }}><section className="patient-modal" role="dialog" aria-modal="true" aria-labelledby="booking-title"><div className="patient-modal-head"><div><h2 id="booking-title">{mode === 'new' ? 'Đặt lịch khám' : 'Đổi khung giờ khám'}</h2><p>{mode === 'new' ? 'Chọn người khám, dịch vụ và thời gian phù hợp.' : `Chọn khung giờ mới cùng bác sĩ ${selectedAppointment?.doctorName}.`}</p></div><button type="button" className="patient-modal-close" onClick={() => setBookingOpen(false)} aria-label="Đóng">×</button></div><NoticeBox notice={modalError ? { kind: 'error', text: modalError } : null} />
+      <form className="patient-form" onSubmit={submitBooking}><div className="patient-form-grid">
+        <label>Hồ sơ người khám<select required value={profileId} onChange={(event) => setProfileId(event.target.value)}>{profiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.fullName}</option>)}</select></label>
+        {mode === 'new' ? <>
+          <label>Chuyên khoa<select required value={specialtyId} onChange={(event) => { setSpecialtyId(event.target.value); setDoctorId(''); setServiceId('') }}><option value="">Chọn chuyên khoa</option>{specialties.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+          <label>Bác sĩ<select required value={doctorId} onChange={(event) => setDoctorId(event.target.value)}><option value="">Chọn bác sĩ</option>{doctorChoices.map((item) => <option key={item.id} value={item.id}>{item.fullName}{item.specialtyName ? ` · ${item.specialtyName}` : ''}</option>)}</select></label>
+          <label>Dịch vụ khám<select required value={serviceId} onChange={(event) => setServiceId(event.target.value)}><option value="">Chọn dịch vụ</option>{serviceChoices.map((item) => <option key={item.id} value={item.id}>{item.name} · {formatVnd(item.price)}</option>)}</select></label>
+        </> : <label>Bác sĩ<input readOnly value={selectedAppointment?.doctorName || ''} /></label>}
+        <label>Ngày khám<input required type="date" min={ymd(new Date())} value={visitDate} onChange={(event) => setVisitDate(event.target.value)} /></label>
+      </div>
+      <div className="patient-slot-picker"><span>Khung giờ còn trống</span>{slots.length ? <div className="patient-slot-list">{slots.map((slot) => <label key={slot.id} className={slotId === String(slot.id) ? 'selected' : ''}><input type="radio" name="slotId" required value={slot.id} checked={slotId === String(slot.id)} onChange={(event) => setSlotId(event.target.value)} /><span>{new Date(slot.startTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })} – {new Date(slot.endTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })}</span></label>)}</div> : <div className="patient-slot-empty">{doctorId ? 'Không có khung giờ trống trong ngày đã chọn.' : 'Chọn bác sĩ để xem khung giờ.'}</div>}</div>
+      {mode === 'new' && <label>Lý do khám<textarea maxLength={2000} rows={3} value={reasonText} onChange={(event) => setReasonText(event.target.value)} placeholder="Mô tả ngắn triệu chứng hoặc nhu cầu khám (không bắt buộc)" /></label>}
+      {mode === 'reschedule' && <p className="patient-info-callout">Bạn chỉ có thể đổi sang khung giờ khác của cùng bác sĩ. Yêu cầu đổi lịch cần trước giờ hẹn ít nhất theo quy định của phòng khám.</p>}
+      <div className="patient-modal-actions"><button type="button" className="patient-soft-button" onClick={() => setBookingOpen(false)}>Đóng</button><button className="patient-primary" disabled={saving || !slots.length} type="submit">{saving ? 'Đang lưu…' : mode === 'new' ? 'Xác nhận đặt lịch' : 'Xác nhận đổi lịch'}</button></div></form></section></div>}
+
+    {reviewAppointment && <div className="patient-modal-backdrop"><section className="patient-modal patient-review-modal" role="dialog" aria-modal="true" aria-labelledby="review-title"><div className="patient-modal-head"><div><h2 id="review-title">Đánh giá buổi khám</h2><p>{reviewAppointment.doctorName} · {reviewAppointment.serviceName}</p></div><button type="button" className="patient-modal-close" onClick={() => setReviewAppointment(null)} aria-label="Đóng">×</button></div><form className="patient-form" onSubmit={submitReview}><label>Mức độ hài lòng<select value={rating} onChange={(event) => setRating(event.target.value)}>{[5,4,3,2,1].map((value) => <option key={value} value={value}>{value} sao</option>)}</select></label><label>Nhận xét<textarea rows={4} maxLength={1000} value={reviewComment} onChange={(event) => setReviewComment(event.target.value)} placeholder="Chia sẻ trải nghiệm của bạn" /></label><div className="patient-modal-actions"><button className="patient-soft-button" type="button" onClick={() => setReviewAppointment(null)}>Đóng</button><button className="patient-primary" disabled={saving}>{saving ? 'Đang gửi…' : 'Gửi đánh giá'}</button></div></form></section></div>}
+  </PatientLayout>
+}

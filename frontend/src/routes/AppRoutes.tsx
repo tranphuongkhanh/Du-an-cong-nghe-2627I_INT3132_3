@@ -15,6 +15,12 @@ import AdminAuditLogsPage from '../pages/AdminAuditLogsPage'
 import ReceptionAppointmentsPage from '../pages/ReceptionAppointmentsPage'
 import ReceptionQueuePage from '../pages/ReceptionQueuePage'
 import ReceptionPatientsPage from '../pages/ReceptionPatientsPage'
+import PatientHomePage from '../pages/PatientHomePage'
+import PatientAppointmentsPage from '../pages/PatientAppointmentsPage'
+import PatientProfilesPage from '../pages/PatientProfilesPage'
+import PatientMedicalRecordsPage from '../pages/PatientMedicalRecordsPage'
+import PatientNotificationsPage from '../pages/PatientNotificationsPage'
+import PatientAccountPage from '../pages/PatientAccountPage'
 import ForgotPasswordPage from '../pages/ForgotPasswordPage'
 import LoginPage from '../pages/LoginPage'
 import RegisterPage from '../pages/RegisterPage'
@@ -50,6 +56,14 @@ export default function AppRoutes() {
       if (location.pathname === ROUTES.RECEPTION_QUEUE) return <ReceptionQueuePage />
       if (location.pathname === ROUTES.RECEPTION_PATIENTS) return <ReceptionPatientsPage />
       return <ReceptionAppointmentsPage />
+    }
+    if (session.user.role === 'PATIENT') {
+      if (location.pathname === ROUTES.PATIENT_APPOINTMENTS) return <PatientAppointmentsPage />
+      if (location.pathname === ROUTES.PATIENT_PROFILES) return <PatientProfilesPage />
+      if (location.pathname === ROUTES.PATIENT_MEDICAL) return <PatientMedicalRecordsPage />
+      if (location.pathname === ROUTES.PATIENT_NOTIFICATIONS) return <PatientNotificationsPage />
+      if (location.pathname === ROUTES.PATIENT_ACCOUNT) return <PatientAccountPage />
+      return <PatientHomePage />
     }
     return <AuthLayout><AuthenticatedPage /></AuthLayout>
   }

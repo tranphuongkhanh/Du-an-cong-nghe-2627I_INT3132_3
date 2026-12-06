@@ -18,4 +18,10 @@ export const ROUTES = {
   RECEPTION_APPOINTMENTS: '/reception/appointments',
   RECEPTION_QUEUE: '/reception/queue',
   RECEPTION_PATIENTS: '/reception/patients',
+  PATIENT_HOME: '/patient',
+  PATIENT_APPOINTMENTS: '/patient/appointments',
+  PATIENT_PROFILES: '/patient/profiles',
+  PATIENT_MEDICAL: '/patient/medical-records',
+  PATIENT_NOTIFICATIONS: '/patient/notifications',
+  PATIENT_ACCOUNT: '/patient/account',
 } as const

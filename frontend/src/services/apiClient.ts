@@ -44,3 +44,17 @@ export const get = <T,>(path: string, accessToken: string) => send<T>('GET', pat
 export const post = <T,>(path: string, body?: unknown, accessToken?: string) => send<T>('POST', path, body, accessToken)
 export const put = <T,>(path: string, body: unknown, accessToken: string) => send<T>('PUT', path, body, accessToken)
 export const patch = <T,>(path: string, body: unknown, accessToken: string) => send<T>('PATCH', path, body, accessToken)
+export const del = <T,>(path: string, accessToken: string) => send<T>('DELETE', path, undefined, accessToken)
+
+export async function download(path: string, accessToken: string) {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    method: 'GET',
+    credentials: 'include',
+    headers: { Accept: '*/*', Authorization: `Bearer ${accessToken}` },
+  })
+  if (!response.ok) {
+    const payload = await response.json().catch(() => null) as ApiResponse<unknown> | null
+    throw new Error(payload?.message || 'Không thể tải tệp. Vui lòng thử lại.')
+  }
+  return { blob: await response.blob(), disposition: response.headers.get('Content-Disposition') || '' }
+}
