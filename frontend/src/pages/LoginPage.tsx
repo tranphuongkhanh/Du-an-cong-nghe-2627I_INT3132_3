@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import type { FormEvent } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import AuthTabs from '../components/auth/AuthTabs'
 import Field from '../components/ui/Field'
 import NoticeBox from '../components/ui/NoticeBox'
@@ -13,10 +13,14 @@ import { getErrorMessage, getFieldErrors } from '../utils/apiErrors'
 export default function LoginPage() {
   const { login } = useAuthSession()
   const navigate = useNavigate()
+  const location = useLocation()
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
-  const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
+  const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(() => {
+    const state = location.state as { registrationComplete?: boolean } | null
+    return state?.registrationComplete ? { kind: 'success', text: 'Tài khoản đã được tạo. Bạn có thể đăng nhập ngay.' } : null
+  })
   const [submitting, setSubmitting] = useState(false)
   const [requiresVerification, setRequiresVerification] = useState(false)
 

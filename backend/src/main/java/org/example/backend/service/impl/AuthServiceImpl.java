@@ -70,15 +70,15 @@ public class AuthServiceImpl implements AuthService {
             throw new ConflictException("Số điện thoại đã được sử dụng trong hệ thống");
         }
 
-        // 1. Tạo tài khoản PATIENT, trạng thái PENDING_VERIFY
+        // 1. Tạo tài khoản PATIENT và kích hoạt ngay; đăng ký mới không cần xác thực email.
         Account account = Account.builder()
                 .email(email)
                 .phone(phone)
                 .fullName(request.getFullName().trim())
                 .passwordHash(passwordEncoder.encode(request.getPassword()))
                 .role(Role.PATIENT)
-                .status(AccountStatus.PENDING_VERIFY)
-                .emailVerified(false)
+                .status(AccountStatus.ACTIVE)
+                .emailVerified(true)
                 .build();
         account = accountRepository.save(account);
 
@@ -95,20 +95,6 @@ public class AuthServiceImpl implements AuthService {
                 .build();
         patientProfileRepository.save(profile);
 
-        // 3. Tạo token kích hoạt email
-        String rawToken = UUID.randomUUID().toString();
-        String tokenHash = TokenHashUtils.hash(rawToken);
-
-        VerificationToken verificationToken = VerificationToken.builder()
-                .account(account)
-                .tokenHash(tokenHash)
-                .type(VerificationTokenType.EMAIL_VERIFY)
-                .expiresAt(Instant.now().plusMillis(appProperties.getAuth().getVerificationExpirationMs()))
-                .build();
-        verificationTokenRepository.save(verificationToken);
-
-        // 4. Gửi email xác thực
-        emailService.sendVerificationEmail(account.getEmail(), account.getFullName(), rawToken);
     }
 
     @Override

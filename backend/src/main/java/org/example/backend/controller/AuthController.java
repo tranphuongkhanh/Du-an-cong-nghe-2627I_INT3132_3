@@ -25,7 +25,7 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/register")
-    @Operation(summary = "Đăng ký tài khoản bệnh nhân", description = "Tạo tài khoản PATIENT (PENDING_VERIFY), hồ sơ SELF và gửi email kích hoạt.")
+    @Operation(summary = "Đăng ký tài khoản bệnh nhân", description = "Tạo và kích hoạt tài khoản PATIENT ngay, đồng thời tạo hồ sơ SELF mặc định.")
     public ResponseEntity<ApiResponse<Void>> register(@Valid @RequestBody RegisterRequest request) {
         authService.register(request);
         return ResponseEntity.status(HttpStatus.CREATED)

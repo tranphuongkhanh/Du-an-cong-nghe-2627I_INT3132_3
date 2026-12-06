@@ -38,7 +38,7 @@ export default function RegisterPage() {
     setSubmitting(true)
     try {
       await authService.register({ email: email.trim(), phone: phone.trim(), fullName: fullName.trim(), password })
-      navigate(`${ROUTES.VERIFY_EMAIL}?email=${encodeURIComponent(email.trim())}`, { replace: true })
+      navigate(ROUTES.LOGIN, { replace: true, state: { registrationComplete: true } })
     } catch (error) {
       setNotice({ kind: 'error', text: getErrorMessage(error) })
       setErrors((current) => ({ ...current, ...getFieldErrors(error) }))
