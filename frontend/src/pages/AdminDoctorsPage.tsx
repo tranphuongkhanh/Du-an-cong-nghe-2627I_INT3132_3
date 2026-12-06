@@ -3,11 +3,14 @@ import type { FormEvent } from 'react'
 import AdminLayout from '../layouts/AdminLayout'
 import TeamMemberDialog from '../components/admin/TeamMemberDialog'
 import DoctorDetailDialog from '../components/admin/DoctorDetailDialog'
+import AdminPasswordResetDialog from '../components/admin/AdminPasswordResetDialog'
 import NoticeBox from '../components/ui/NoticeBox'
 import Spinner from '../components/ui/Spinner'
 import { useAuthSession } from '../hooks/useAuthSession'
 import { doctorService } from '../services/doctorService'
 import type { Doctor } from '../services/doctorService'
+import { adminUserService } from '../services/adminUserService'
+import type { AdminAccount } from '../services/adminUserService'
 import { specialtyService } from '../services/specialtyService'
 import type { Specialty } from '../services/specialtyService'
 import { getErrorMessage } from '../utils/apiErrors'
@@ -15,8 +18,10 @@ import '../styles/team.css'
 
 export default function AdminDoctorsPage() {
   const { session } = useAuthSession()
+  const accessToken = session?.accessToken || ''
   const [doctors, setDoctors] = useState<Doctor[]>([])
   const [specialties, setSpecialties] = useState<Specialty[]>([])
+  const [doctorAccounts, setDoctorAccounts] = useState<AdminAccount[]>([])
   const [keywordDraft, setKeywordDraft] = useState('')
   const [keyword, setKeyword] = useState('')
   const [activeDraft, setActiveDraft] = useState('')
@@ -29,10 +34,12 @@ export default function AdminDoctorsPage() {
   const pageSize = 10
   const [loading, setLoading] = useState(true)
   const [specialtyError, setSpecialtyError] = useState('')
+  const [accountError, setAccountError] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [detailDoctor, setDetailDoctor] = useState<Doctor | null>(null)
+  const [resetAccount, setResetAccount] = useState<AdminAccount | null>(null)
   const [editingDoctor, setEditingDoctor] = useState<Doctor | null>(null)
   const [updatingId, setUpdatingId] = useState<number | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
@@ -41,7 +48,7 @@ export default function AdminDoctorsPage() {
     if (!session) return
     let active = true
     setSpecialtyError('')
-    specialtyService.list(session.accessToken, '', '')
+    specialtyService.list(accessToken, '', '')
       .then((response) => { if (active) setSpecialties(response.data || []) })
       .catch((requestError: unknown) => { if (active) setSpecialtyError(getErrorMessage(requestError)) })
     return () => { active = false }
@@ -50,9 +57,19 @@ export default function AdminDoctorsPage() {
   useEffect(() => {
     if (!session) return
     let active = true
+    setAccountError('')
+    adminUserService.listAccounts(accessToken, 'DOCTOR', keyword)
+      .then((response) => { if (active) setDoctorAccounts(response.data || []) })
+      .catch((requestError: unknown) => { if (active) setAccountError(getErrorMessage(requestError)) })
+    return () => { active = false }
+  }, [session?.accessToken, keyword, refreshKey])
+
+  useEffect(() => {
+    if (!session) return
+    let active = true
     setLoading(true)
     setError('')
-    doctorService.list(session.accessToken, keyword, activeFilter, specialtyFilter, page, pageSize)
+    doctorService.list(accessToken, keyword, activeFilter, specialtyFilter, page, pageSize)
       .then((response) => {
         if (!active) return
         setDoctors(response.data?.content || [])
@@ -104,7 +121,7 @@ export default function AdminDoctorsPage() {
     setUpdatingId(doctor.id)
     setNotice(null)
     try {
-      await doctorService.update(session.accessToken, doctor.id, {
+      await doctorService.update(accessToken, doctor.id, {
         fullName: doctor.fullName,
         phone: doctor.phone,
         specialtyId: doctor.specialtyId,
@@ -123,6 +140,21 @@ export default function AdminDoctorsPage() {
     }
   }
 
+  async function toggleAccountStatus(doctor: Doctor) {
+    const account = doctorAccounts.find((item) => item.id === doctor.accountId)
+    if (!account) return
+    const nextStatus = account.status === 'ACTIVE' ? 'LOCKED' : 'ACTIVE'
+    if (!window.confirm(nextStatus === 'LOCKED' ? 'Khóa tài khoản bác sĩ này? Các phiên đăng nhập đang mở sẽ bị thu hồi.' : 'Mở khóa tài khoản bác sĩ này?')) return
+    setUpdatingId(doctor.id)
+    setNotice(null)
+    try {
+      await adminUserService.setStatus(accessToken, account.id, nextStatus)
+      setNotice({ kind: 'success', text: nextStatus === 'LOCKED' ? 'Đã khóa tài khoản bác sĩ.' : 'Đã mở khóa tài khoản bác sĩ.' })
+      setRefreshKey((key) => key + 1)
+    } catch (requestError) { setNotice({ kind: 'error', text: getErrorMessage(requestError) }) }
+    finally { setUpdatingId(null) }
+  }
+
   const activeCount = doctors.filter((doctor) => doctor.active).length
   const averageRating = doctors.length
     ? doctors.reduce((total, doctor) => total + (doctor.ratingAvg || 0), 0) / doctors.length
@@ -138,6 +170,7 @@ export default function AdminDoctorsPage() {
       <NoticeBox notice={notice} />
       {error && <NoticeBox notice={{ kind: 'error', text: error }} />}
       {specialtyError && <NoticeBox notice={{ kind: 'error', text: specialtyError }} />}
+      {accountError && <NoticeBox notice={{ kind: 'error', text: accountError }} />}
 
       <div className="team-metrics">
         <article className="team-metric"><span className="team-metric-icon"><TeamMetricIcon kind="doctor" /></span><span className="team-metric-label">Tổng bác sĩ</span><strong>{loading ? '—' : totalElements}</strong><small>Theo bộ lọc hiện tại</small></article>
@@ -183,23 +216,29 @@ export default function AdminDoctorsPage() {
         ) : doctors.length ? (
           <div className="team-table-scroll">
             <table className="team-table team-doctor-table">
-              <thead><tr><th>BÁC SĨ</th><th>CHUYÊN KHOA</th><th>SỐ ĐIỆN THOẠI</th><th>KINH NGHIỆM & ĐÁNH GIÁ</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
+              <thead><tr><th>BÁC SĨ</th><th>CHUYÊN KHOA</th><th>SỐ ĐIỆN THOẠI</th><th>KINH NGHIỆM & ĐÁNH GIÁ</th><th>HỒ SƠ</th><th>TÀI KHOẢN</th><th>THAO TÁC</th></tr></thead>
               <tbody>
-                {doctors.map((doctor) => (
+                {doctors.map((doctor) => {
+                  const account = doctorAccounts.find((item) => item.id === doctor.accountId)
+                  return (
                   <tr key={doctor.id} className="team-clickable-row" tabIndex={0} aria-label={`Xem chi tiết bác sĩ ${doctor.fullName}`} onClick={() => setDetailDoctor(doctor)} onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); setDetailDoctor(doctor) } }}>
                     <td><div className="team-person"><span className="team-avatar">{doctor.fullName.trim().charAt(0).toLocaleUpperCase('vi')}</span><span><strong>{doctor.fullName}</strong><small>{doctor.email}</small></span></div></td>
                     <td><span className="team-role">{doctor.specialtyName}</span></td>
                     <td>{doctor.phone || '—'}</td>
                     <td><span className="team-role">{doctor.experienceYears ?? 0} năm</span><small className="team-secondary">★ {doctor.ratingAvg?.toFixed(1) || 'Chưa có'} · {doctor.ratingCount || 0} lượt đánh giá</small></td>
                     <td><span className={`team-status ${doctor.active ? 'is-active' : 'is-inactive'}`}><i />{doctor.active ? 'Đang hoạt động' : 'Tạm ẩn'}</span></td>
+                    <td><span className={`team-status ${account?.status === 'ACTIVE' ? 'is-active' : 'is-inactive'}`}><i />{account ? account.status === 'ACTIVE' ? 'Được phép đăng nhập' : account.status === 'LOCKED' ? 'Đã khóa' : 'Chờ xác thực' : 'Đang tải…'}</span></td>
                     <td><div className="team-row-actions">
                       <button className="team-edit-button" type="button" onClick={(event) => { event.stopPropagation(); openEdit(doctor) }}>Sửa</button>
                       <button className={`team-toggle-button${doctor.active ? ' is-disable-action' : ''}`} type="button" onClick={(event) => { event.stopPropagation(); void toggleActive(doctor) }} disabled={updatingId === doctor.id}>
                         {updatingId === doctor.id ? <Spinner dark /> : doctor.active ? 'Tạm ẩn' : 'Kích hoạt'}
                       </button>
+                      <button className="team-edit-button" type="button" onClick={(event) => { event.stopPropagation(); if (account) setResetAccount(account) }} disabled={!account}>Đặt lại mật khẩu</button>
+                      {account && <button className={`team-toggle-button${account.status === 'ACTIVE' ? ' is-disable-action' : ''}`} type="button" onClick={(event) => { event.stopPropagation(); void toggleAccountStatus(doctor) }} disabled={updatingId === doctor.id}>{account.status === 'LOCKED' ? 'Mở khóa' : 'Khóa TK'}</button>}
                     </div></td>
                   </tr>
-                ))}
+                  )
+                })}
               </tbody>
             </table>
           </div>
@@ -216,7 +255,8 @@ export default function AdminDoctorsPage() {
         </div>
       </section>
 
-      {dialogOpen && <TeamMemberDialog accessToken={session.accessToken} specialties={specialties} doctor={editingDoctor} mode="doctor" onClose={() => setDialogOpen(false)} onSaved={handleSaved} />}
+      {dialogOpen && <TeamMemberDialog accessToken={accessToken} specialties={specialties} doctor={editingDoctor} mode="doctor" onClose={() => setDialogOpen(false)} onSaved={handleSaved} />}
+      {resetAccount && <AdminPasswordResetDialog accessToken={accessToken} accountId={resetAccount.id} accountName={resetAccount.fullName} onClose={() => setResetAccount(null)} onSaved={() => { setResetAccount(null); setNotice({ kind: 'success', text: 'Đã đặt lại mật khẩu và thu hồi các phiên đăng nhập.' }); setRefreshKey((key) => key + 1) }} />}
       {detailDoctor && <DoctorDetailDialog doctor={detailDoctor} onClose={() => setDetailDoctor(null)} onEdit={editFromDetail} />}
     </AdminLayout>
   )

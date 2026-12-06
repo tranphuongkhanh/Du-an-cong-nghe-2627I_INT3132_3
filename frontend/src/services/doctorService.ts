@@ -47,7 +47,6 @@ export const doctorService = {
     if (keyword.trim()) params.set('keyword', keyword.trim())
     if (active) params.set('active', active)
     if (specialtyId) params.set('specialtyId', specialtyId)
-    const query = params.toString()
     return get<DoctorPage>(`/admin/doctors?${params.toString()}`, accessToken)
   },
   create: (accessToken: string, input: DoctorInput) =>

@@ -3,20 +3,23 @@ import type { ReactNode } from 'react'
 import BrandMark from '../BrandMark'
 import { ROUTES } from '../../constants/routes'
 
-type IconName = 'overview' | 'calendar' | 'people' | 'doctor' | 'catalog' | 'settings' | 'activity'
+type AdminPage = 'dashboard' | 'appointments' | 'patients' | 'specialties' | 'services' | 'doctors' | 'schedules' | 'staff' | 'refunds' | 'config' | 'audit'
+type IconName = 'overview' | 'calendar' | 'people' | 'doctor' | 'catalog' | 'settings' | 'activity' | 'receipt'
 
-const managementItems: Array<{ label: string; icon: IconName; target?: string; route?: string }> = [
-  { label: 'Lịch hẹn gần đây', icon: 'calendar', target: '#recent-appointments' },
-  { label: 'Bác sĩ', icon: 'doctor', route: ROUTES.ADMIN_DOCTORS },
-  { label: 'Nhân viên', icon: 'people', route: ROUTES.ADMIN_STAFF },
-  { label: 'Bệnh nhân', icon: 'people' },
-  { label: 'Chuyên khoa', icon: 'catalog', route: ROUTES.ADMIN_SPECIALTIES },
-  { label: 'Doanh thu', icon: 'activity', target: '#revenue' },
+const managementItems: Array<{ label: string; icon: IconName; route: string; page: AdminPage }> = [
+  { label: 'Lịch hẹn', icon: 'calendar', route: ROUTES.ADMIN_APPOINTMENTS, page: 'appointments' },
+  { label: 'Bệnh nhân', icon: 'people', route: ROUTES.ADMIN_PATIENTS, page: 'patients' },
+  { label: 'Bác sĩ', icon: 'doctor', route: ROUTES.ADMIN_DOCTORS, page: 'doctors' },
+  { label: 'Lịch bác sĩ', icon: 'calendar', route: ROUTES.ADMIN_DOCTOR_SCHEDULES, page: 'schedules' },
+  { label: 'Nhân viên', icon: 'people', route: ROUTES.ADMIN_STAFF, page: 'staff' },
+  { label: 'Chuyên khoa', icon: 'catalog', route: ROUTES.ADMIN_SPECIALTIES, page: 'specialties' },
+  { label: 'Dịch vụ & bảng giá', icon: 'receipt', route: ROUTES.ADMIN_SERVICES, page: 'services' },
+  { label: 'Hoàn tiền', icon: 'activity', route: ROUTES.ADMIN_REFUNDS, page: 'refunds' },
 ]
 
-const systemItems: Array<{ label: string; icon: IconName }> = [
-  { label: 'Cấu hình', icon: 'settings' },
-  { label: 'Nhật ký hoạt động', icon: 'activity' },
+const systemItems: Array<{ label: string; icon: IconName; route: string; page: AdminPage }> = [
+  { label: 'Cấu hình', icon: 'settings', route: ROUTES.ADMIN_CONFIG, page: 'config' },
+  { label: 'Nhật ký hoạt động', icon: 'activity', route: ROUTES.ADMIN_AUDIT_LOGS, page: 'audit' },
 ]
 
 function NavIcon({ name }: { name: IconName }) {
@@ -29,28 +32,16 @@ function NavIcon({ name }: { name: IconName }) {
     catalog: <><rect x="4" y="4" width="16" height="16" rx="2" /><path d="M8 9h8M8 13h8M8 17h4" /></>,
     settings: <><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1-1.8 1.8-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5v.2h-2.6v-.2a1.7 1.7 0 00-1-1.5 1.7 1.7 0 00-1.9.3l-.1.1-1.8-1.8.1-.1A1.7 1.7 0 008 15a1.7 1.7 0 00-1.5-1H6.3v-2.6h.2A1.7 1.7 0 008 10a1.7 1.7 0 00-.3-1.9l-.1-.1 1.8-1.8.1.1a1.7 1.7 0 001.9.3 1.7 1.7 0 001-1.5v-.2H15v.2a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1 1.8 1.8-.1.1a1.7 1.7 0 00-.3 1.9 1.7 1.7 0 001.5 1h.2v2.6h-.2a1.7 1.7 0 00-1.5 1z" /></>,
     activity: <><path d="M3 12h4l2.5-6 4.5 12 2.5-6H21" /></>,
+    receipt: <><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z" /><path d="M9 8h6M9 12h6M9 16h3" /></>,
   }
-
   return <svg aria-hidden="true" viewBox="0 0 24 24" {...common}>{paths[name]}</svg>
 }
 
-function DisabledNavItem({ label, icon }: { label: string; icon: IconName }) {
-  return (
-    <button className="admin-nav-item admin-nav-disabled" type="button" disabled title="Mục này chưa được triển khai">
-      <NavIcon name={icon} /><span>{label}</span>
-    </button>
-  )
-}
-
-function SectionNavItem({ label, icon, target }: { label: string; icon: IconName; target: string }) {
-  return <Link className="admin-nav-item" to={`${ROUTES.ADMIN_DASHBOARD}${target}`}><NavIcon name={icon} /><span>{label}</span></Link>
-}
-
 function RouteNavItem({ label, icon, route, active }: { label: string; icon: IconName; route: string; active: boolean }) {
-  return <Link className={`admin-nav-item${active ? ' active' : ''}`} to={route} aria-current={active ? 'page' : undefined}><NavIcon name={icon} /><span>{label}</span></Link>
+  return <Link className={'admin-nav-item' + (active ? ' active' : '')} to={route} aria-current={active ? 'page' : undefined}><NavIcon name={icon} /><span>{label}</span></Link>
 }
 
-export default function AdminSidebar({ fullName, email, activePage }: { fullName: string; email: string; activePage: 'dashboard' | 'specialties' | 'doctors' | 'staff' }) {
+export default function AdminSidebar({ fullName, email, activePage }: { fullName: string; email: string; activePage: AdminPage }) {
   return (
     <aside className="admin-sidebar">
       <div className="admin-sidebar-brand"><BrandMark to={ROUTES.ADMIN_DASHBOARD} /><span className="admin-unit">HỆ THỐNG QUẢN TRỊ</span></div>
@@ -61,15 +52,12 @@ export default function AdminSidebar({ fullName, email, activePage }: { fullName
         </div>
         <div className="admin-nav-group">
           <span className="admin-nav-heading">QUẢN LÝ</span>
-          {managementItems.map((item) => item.route
-            ? <RouteNavItem key={item.label} label={item.label} icon={item.icon} route={item.route} active={item.route === ROUTES.ADMIN_SPECIALTIES ? activePage === 'specialties' : item.route === ROUTES.ADMIN_DOCTORS ? activePage === 'doctors' : activePage === 'staff'} />
-            : item.target
-              ? <SectionNavItem key={item.label} label={item.label} icon={item.icon} target={item.target} />
-              : <DisabledNavItem key={item.label} label={item.label} icon={item.icon} />)}
+          {managementItems.map((item) => <RouteNavItem key={item.page} {...item} active={activePage === item.page} />)}
+          <Link className="admin-nav-item" to={ROUTES.ADMIN_DASHBOARD + '#revenue'}><NavIcon name="activity" /><span>Doanh thu</span></Link>
         </div>
         <div className="admin-nav-group">
           <span className="admin-nav-heading">HỆ THỐNG</span>
-          {systemItems.map((item) => <DisabledNavItem key={item.label} {...item} />)}
+          {systemItems.map((item) => <RouteNavItem key={item.page} {...item} active={activePage === item.page} />)}
         </div>
       </nav>
       <div className="admin-sidebar-user">

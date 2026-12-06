@@ -2,9 +2,16 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import AuthLayout from '../layouts/AuthLayout'
 import AuthenticatedPage from '../pages/AuthenticatedPage'
 import AdminDashboardPage from '../pages/AdminDashboardPage'
+import AdminAppointmentsPage from '../pages/AdminAppointmentsPage'
+import AdminPatientsPage from '../pages/AdminPatientsPage'
 import AdminSpecialtiesPage from '../pages/AdminSpecialtiesPage'
+import AdminServicesPage from '../pages/AdminServicesPage'
 import AdminDoctorsPage from '../pages/AdminDoctorsPage'
+import AdminDoctorSchedulesPage from '../pages/AdminDoctorSchedulesPage'
 import AdminStaffPage from '../pages/AdminStaffPage'
+import AdminRefundsPage from '../pages/AdminRefundsPage'
+import AdminConfigPage from '../pages/AdminConfigPage'
+import AdminAuditLogsPage from '../pages/AdminAuditLogsPage'
 import ForgotPasswordPage from '../pages/ForgotPasswordPage'
 import LoginPage from '../pages/LoginPage'
 import RegisterPage from '../pages/RegisterPage'
@@ -24,9 +31,16 @@ export default function AppRoutes() {
 
   if (session) {
     if (session.user.role === 'ADMIN') {
+      if (location.pathname === ROUTES.ADMIN_APPOINTMENTS) return <AdminAppointmentsPage />
+      if (location.pathname === ROUTES.ADMIN_PATIENTS) return <AdminPatientsPage />
       if (location.pathname === ROUTES.ADMIN_SPECIALTIES) return <AdminSpecialtiesPage />
+      if (location.pathname === ROUTES.ADMIN_SERVICES) return <AdminServicesPage />
       if (location.pathname === ROUTES.ADMIN_DOCTORS) return <AdminDoctorsPage />
+      if (location.pathname === ROUTES.ADMIN_DOCTOR_SCHEDULES) return <AdminDoctorSchedulesPage />
       if (location.pathname === ROUTES.ADMIN_STAFF) return <AdminStaffPage />
+      if (location.pathname === ROUTES.ADMIN_REFUNDS) return <AdminRefundsPage />
+      if (location.pathname === ROUTES.ADMIN_CONFIG) return <AdminConfigPage />
+      if (location.pathname === ROUTES.ADMIN_AUDIT_LOGS) return <AdminAuditLogsPage />
       return <AdminDashboardPage />
     }
     return <AuthLayout><AuthenticatedPage /></AuthLayout>

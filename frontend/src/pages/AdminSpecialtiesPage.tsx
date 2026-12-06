@@ -13,6 +13,7 @@ import '../styles/specialties.css'
 
 export default function AdminSpecialtiesPage() {
   const { session } = useAuthSession()
+  const accessToken = session?.accessToken || ''
   const [specialties, setSpecialties] = useState<Specialty[]>([])
   const [keywordDraft, setKeywordDraft] = useState('')
   const [activeDraft, setActiveDraft] = useState('')
@@ -31,7 +32,7 @@ export default function AdminSpecialtiesPage() {
     let active = true
     setLoading(true)
     setError('')
-    specialtyService.list(session.accessToken, keyword, activeFilter)
+    specialtyService.list(accessToken, keyword, activeFilter)
       .then((response) => {
         if (active) setSpecialties(response.data || [])
       })
@@ -74,7 +75,7 @@ export default function AdminSpecialtiesPage() {
     setUpdatingId(specialty.id)
     setNotice(null)
     try {
-      await specialtyService.setActive(session.accessToken, specialty.id, !specialty.active)
+      await specialtyService.setActive(accessToken, specialty.id, !specialty.active)
       setNotice({ kind: 'success', text: specialty.active ? 'Đã tạm ẩn chuyên khoa.' : 'Đã kích hoạt chuyên khoa.' })
       setRefreshKey((key) => key + 1)
     } catch (requestError) {
@@ -160,7 +161,7 @@ export default function AdminSpecialtiesPage() {
         )}
       </section>
 
-      {dialogOpen && <SpecialtyFormDialog accessToken={session.accessToken} specialty={editingSpecialty} onClose={() => setDialogOpen(false)} onSaved={handleSaved} />}
+      {dialogOpen && <SpecialtyFormDialog accessToken={accessToken} specialty={editingSpecialty} onClose={() => setDialogOpen(false)} onSaved={handleSaved} />}
     </AdminLayout>
   )
 }

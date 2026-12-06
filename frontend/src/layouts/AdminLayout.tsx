@@ -9,12 +9,13 @@ import { ROUTES } from '../constants/routes'
 import { useAuthSession } from '../hooks/useAuthSession'
 import { getErrorMessage } from '../utils/apiErrors'
 import '../styles/admin.css'
+import '../styles/admin-workspace.css'
 
 export default function AdminLayout({
   title, activePage, children,
 }: {
   title: string
-  activePage: 'dashboard' | 'specialties' | 'doctors' | 'staff'
+  activePage: 'dashboard' | 'appointments' | 'patients' | 'specialties' | 'services' | 'doctors' | 'schedules' | 'staff' | 'refunds' | 'config' | 'audit'
   children: ReactNode
 }) {
   const { session, logout } = useAuthSession()

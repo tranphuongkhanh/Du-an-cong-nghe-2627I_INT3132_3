@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import AdminLayout from '../layouts/AdminLayout'
 import TeamMemberDialog from '../components/admin/TeamMemberDialog'
+import AdminPasswordResetDialog from '../components/admin/AdminPasswordResetDialog'
 import NoticeBox from '../components/ui/NoticeBox'
 import Spinner from '../components/ui/Spinner'
 import { useAuthSession } from '../hooks/useAuthSession'
@@ -13,6 +14,7 @@ import '../styles/team.css'
 
 export default function AdminStaffPage() {
   const { session } = useAuthSession()
+  const accessToken = session?.accessToken || ''
   const [staff, setStaff] = useState<AdminAccount[]>([])
   const [keywordDraft, setKeywordDraft] = useState('')
   const [keyword, setKeyword] = useState('')
@@ -22,6 +24,7 @@ export default function AdminStaffPage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
+  const [resetAccount, setResetAccount] = useState<AdminAccount | null>(null)
   const [updatingId, setUpdatingId] = useState<number | null>(null)
   const [refreshKey, setRefreshKey] = useState(0)
 
@@ -30,7 +33,7 @@ export default function AdminStaffPage() {
     let active = true
     setLoading(true)
     setError('')
-    adminUserService.listReceptionists(session.accessToken, keyword, statusFilter)
+    adminUserService.listReceptionists(accessToken, keyword, statusFilter)
       .then((response) => { if (active) setStaff(response.data || []) })
       .catch((requestError: unknown) => { if (active) setError(getErrorMessage(requestError)) })
       .finally(() => { if (active) setLoading(false) })
@@ -57,7 +60,7 @@ export default function AdminStaffPage() {
     setNotice(null)
     const nextStatus = account.status === 'ACTIVE' ? 'LOCKED' : 'ACTIVE'
     try {
-      await adminUserService.setStatus(session.accessToken, account.id, nextStatus)
+      await adminUserService.setStatus(accessToken, account.id, nextStatus)
       setNotice({ kind: 'success', text: nextStatus === 'ACTIVE' ? 'Đã kích hoạt tài khoản nhân viên.' : 'Đã khóa tài khoản nhân viên.' })
       setRefreshKey((key) => key + 1)
     } catch (requestError) {
@@ -124,9 +127,9 @@ export default function AdminStaffPage() {
                       <td>{account.phone || '—'}</td>
                       <td><span className={`team-status ${active ? 'is-active' : 'is-inactive'}`}><i />{active ? 'Đang hoạt động' : account.status === 'PENDING_VERIFY' ? 'Chờ xác thực' : 'Đã khóa'}</span></td>
                       <td>{account.createdAt ? formatClinicDate(account.createdAt) : '—'}</td>
-                      <td><button className={`team-toggle-button${active ? ' is-disable-action' : ''}`} type="button" onClick={() => toggleStatus(account)} disabled={updatingId === account.id}>
+                      <td><div className="team-row-actions"><button className="team-edit-button" type="button" onClick={() => setResetAccount(account)}>Đặt lại mật khẩu</button><button className={`team-toggle-button${active ? ' is-disable-action' : ''}`} type="button" onClick={() => toggleStatus(account)} disabled={updatingId === account.id}>
                         {updatingId === account.id ? <Spinner dark /> : active ? 'Khóa' : 'Kích hoạt'}
-                      </button></td>
+                      </button></div></td>
                     </tr>
                   )
                 })}
@@ -138,7 +141,8 @@ export default function AdminStaffPage() {
         )}
       </section>
 
-      {dialogOpen && <TeamMemberDialog accessToken={session.accessToken} specialties={[]} doctor={null} mode="staff" onClose={() => setDialogOpen(false)} onSaved={handleSaved} />}
+      {dialogOpen && <TeamMemberDialog accessToken={accessToken} specialties={[]} doctor={null} mode="staff" onClose={() => setDialogOpen(false)} onSaved={handleSaved} />}
+      {resetAccount && <AdminPasswordResetDialog accessToken={accessToken} accountId={resetAccount.id} accountName={resetAccount.fullName} onClose={() => setResetAccount(null)} onSaved={() => { setResetAccount(null); setNotice({ kind: 'success', text: 'Đã đặt lại mật khẩu và thu hồi các phiên đăng nhập.' }); setRefreshKey((key) => key + 1) }} />}
     </AdminLayout>
   )
 }
