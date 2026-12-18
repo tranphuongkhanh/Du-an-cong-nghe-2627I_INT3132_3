@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import NoticeBox from '../components/ui/NoticeBox'
+import ActionToast from '../components/ui/ActionToast'
 import Spinner from '../components/ui/Spinner'
 import { ROLE_LABELS } from '../constants/app'
 import { useAuthSession } from '../hooks/useAuthSession'
@@ -33,7 +33,7 @@ export default function AuthenticatedPage() {
         <h1>Xin chào, {session.user.fullName}.</h1>
         <p>Bạn đã đăng nhập với vai trò {roleLabel}. Phiên hiện tại đã sẵn sàng.</p>
       </div>
-      <NoticeBox notice={notice} />
+      <ActionToast notice={notice} setNotice={setNotice} />
       <div className="session-summary"><span>{session.user.email}</span><span>{roleLabel}</span></div>
       <button className="secondary-button" type="button" onClick={signOut} disabled={signingOut}>
         {signingOut ? <><Spinner dark /> Đang đăng xuất...</> : 'Đăng xuất khỏi phiên này'}

@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import AuthTabs from '../components/auth/AuthTabs'
 import Field from '../components/ui/Field'
-import NoticeBox from '../components/ui/NoticeBox'
+import ActionToast from '../components/ui/ActionToast'
 import PasswordField from '../components/ui/PasswordField'
 import Spinner from '../components/ui/Spinner'
 import { ROUTES } from '../constants/routes'
@@ -53,7 +53,7 @@ export default function RegisterPage() {
         <h1>Tạo tài khoản mới.</h1>
       </div>
       <AuthTabs active="register" />
-      <NoticeBox notice={notice} />
+      <ActionToast notice={notice} setNotice={setNotice} />
       <form className="auth-form register-form" onSubmit={submit} noValidate>
         <Field id="fullName" label="Họ và tên" value={fullName} onChange={setFullName} autoComplete="name" error={errors.fullName} />
         <div className="field-grid">

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
-import NoticeBox from '../components/ui/NoticeBox'
+import ActionToast from '../components/ui/ActionToast'
 import { DoctorEmpty, DoctorHeading, DoctorStatus } from '../components/doctor/DoctorUi'
 import DoctorLayout from '../layouts/DoctorLayout'
 import { useAuthSession } from '../hooks/useAuthSession'
@@ -96,7 +96,7 @@ export default function DoctorAppointmentsPage() {
 
   return <DoctorLayout title="Lịch khám" activePage="appointments">
     <DoctorHeading title="Lịch khám" description="Theo dõi lịch được phân công, bắt đầu buổi khám và lưu kết quả vào hồ sơ bệnh nhân." />
-    <NoticeBox notice={notice}/>
+    <ActionToast notice={notice} setNotice={setNotice} />
     <section className="doctor-panel doctor-filters"><label>Ngày<input type="date" value={date} onChange={event=>setDate(event.target.value)}/></label><label>Khoảng xem<select value={view} onChange={event=>setView(event.target.value as 'day'|'week')}><option value="day">Trong ngày</option><option value="week">Trong tuần</option></select></label><label>Trạng thái<select value={statusFilter} onChange={event=>setStatusFilter(event.target.value)}><option value="">Tất cả</option>{[['PENDING','Chờ xác nhận'],['CONFIRMED','Đã xác nhận'],['CHECKED_IN','Đã check-in'],['IN_PROGRESS','Đang khám'],['COMPLETED','Hoàn tất'],['CANCELLED','Đã hủy'],['NO_SHOW','Vắng mặt']].map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><button className="doctor-button doctor-button-light" type="button" onClick={()=>setRefresh(value=>value+1)}>Làm mới</button></section>
     <section className="doctor-panel doctor-appointments-panel"><div className="doctor-panel-head"><div><h2>{view==='day'?'Danh sách trong ngày':'Lịch tuần'}</h2><p>{filtered.length} lịch hẹn</p></div></div>
       {loading?<DoctorEmpty title="Đang tải lịch khám…"/>:error?<div className="doctor-error">{error}</div>:filtered.length===0?<DoctorEmpty title="Chưa có lịch hẹn" text="Lịch khám được phân công sẽ xuất hiện tại đây."/>:<div className="doctor-table-scroll"><table className="doctor-table"><thead><tr><th>Giờ khám</th><th>Bệnh nhân</th><th>Dịch vụ</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>{filtered.map(item=><tr key={item.id}><td><strong>{formatClinicDateTime(item.startTime)}</strong><small>Lịch #{item.id}{item.queueNumber?` · Số ${item.queueNumber}`:''}</small></td><td><strong>{item.patientName}</strong><small>Hồ sơ #{item.profileId}</small></td><td>{item.serviceName}</td><td><DoctorStatus value={item.status}/></td><td><div className="doctor-row-actions"><button type="button" className="doctor-button doctor-button-light" onClick={()=>void openPatient(item)}>Hồ sơ</button>

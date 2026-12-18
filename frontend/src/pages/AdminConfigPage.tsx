@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import AdminLayout from '../layouts/AdminLayout'
-import NoticeBox from '../components/ui/NoticeBox'
+import ActionToast from '../components/ui/ActionToast'
 import Spinner from '../components/ui/Spinner'
 import { WorkspaceHeading, WorkspaceLoading, WorkspaceStatus } from '../components/admin/AdminWorkspace'
 import { useAuthSession } from '../hooks/useAuthSession'
@@ -80,7 +80,7 @@ export default function AdminConfigPage() {
 
   return <AdminLayout title="Cấu hình" activePage="config">
     <WorkspaceHeading title="Cấu hình hệ thống" description="Điều chỉnh nhắc lịch, thời hạn lịch hẹn và chính sách hoàn tiền." />
-    <NoticeBox notice={notice} />
+    <ActionToast notice={notice} setNotice={setNotice} />
     <WorkspaceLoading error={error} loading={loading} onRetry={() => setRefreshKey((value) => value + 1)} />
     {!loading && !error && configs.length === 0 && <div className="workspace-panel workspace-empty"><strong>Chưa có cấu hình</strong><span>Không nhận được cấu hình từ máy chủ.</span></div>}
     {!loading && !error && groups.map((group) => {

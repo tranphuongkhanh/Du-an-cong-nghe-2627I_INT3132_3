@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import NoticeBox from '../components/ui/NoticeBox'
+import ActionToast from '../components/ui/ActionToast'
 import { PatientHeading } from '../components/patient/PatientUi'
 import PatientLayout from '../layouts/PatientLayout'
 import { useAuthSession } from '../hooks/useAuthSession'
@@ -62,7 +63,7 @@ export default function PatientProfilesPage() {
 
   return <PatientLayout title="Hồ sơ người thân" activePage="profiles">
     <PatientHeading title="Hồ sơ bệnh nhân" description="Quản lý thông tin của bạn và người thân để đặt lịch khám nhanh hơn." action={<button className="patient-primary" type="button" onClick={openCreate}>＋ Thêm hồ sơ</button>} />
-    <NoticeBox notice={notice} /><NoticeBox notice={error ? { kind: 'error', text: error } : null} />
+    <ActionToast notice={notice} setNotice={setNotice} /><NoticeBox notice={error ? { kind: 'error', text: error } : null} />
     <div className="patient-profile-grid">{loading ? <div className="patient-card">Đang tải hồ sơ…</div> : profiles.map((profile) => <article className="patient-card patient-profile-detail" key={profile.id}>
       <div className="patient-profile-card"><div className="patient-profile-identity"><span className="patient-profile-avatar">{profile.fullName.charAt(0).toLocaleUpperCase('vi')}</span><div><strong>{profile.fullName}</strong><small>{relationLabels[profile.relationship] || profile.relationship}{profile.dob ? ` · ${new Date(profile.dob).toLocaleDateString('vi-VN')}` : ''}</small></div></div><span className="patient-badge">{relationLabels[profile.relationship] || profile.relationship}</span></div>
       <dl className="patient-profile-facts"><div><dt>Điện thoại</dt><dd>{profile.phone || 'Chưa cập nhật'}</dd></div><div><dt>Nhóm máu</dt><dd>{profile.bloodType || 'Chưa rõ'}</dd></div><div><dt>Bảo hiểm y tế</dt><dd>{profile.insuranceNo || 'Chưa cập nhật'}</dd></div><div><dt>Địa chỉ</dt><dd>{profile.address || 'Chưa cập nhật'}</dd></div></dl>

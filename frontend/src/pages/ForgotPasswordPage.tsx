@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import Field from '../components/ui/Field'
-import NoticeBox from '../components/ui/NoticeBox'
+import ActionToast from '../components/ui/ActionToast'
 import Spinner from '../components/ui/Spinner'
 import { ROUTES } from '../constants/routes'
 import { authService } from '../services/authService'
@@ -42,7 +42,7 @@ export default function ForgotPasswordPage() {
         <h1>Đặt lại mật khẩu.</h1>
         <p>Nhập email đã đăng ký. Chúng tôi sẽ gửi hướng dẫn nếu tài khoản phù hợp.</p>
       </div>
-      <NoticeBox notice={notice} />
+      <ActionToast notice={notice} setNotice={setNotice} />
       <form className="auth-form" onSubmit={submit} noValidate>
         <Field id="forgot-email" label="Email đăng ký" value={email} onChange={setEmail} type="email" autoComplete="email" error={error} />
         <button className="primary-button" type="submit" disabled={submitting}>

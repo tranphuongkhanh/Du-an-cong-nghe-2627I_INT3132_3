@@ -4,6 +4,7 @@ import AdminLayout from '../layouts/AdminLayout'
 import TeamMemberDialog from '../components/admin/TeamMemberDialog'
 import AdminPasswordResetDialog from '../components/admin/AdminPasswordResetDialog'
 import NoticeBox from '../components/ui/NoticeBox'
+import ActionToast from '../components/ui/ActionToast'
 import Spinner from '../components/ui/Spinner'
 import { useAuthSession } from '../hooks/useAuthSession'
 import { adminUserService } from '../services/adminUserService'
@@ -80,7 +81,7 @@ export default function AdminStaffPage() {
         <button className="team-create-button" type="button" onClick={() => setDialogOpen(true)}><span aria-hidden="true">＋</span> Thêm nhân viên</button>
       </div>
 
-      <NoticeBox notice={notice} />
+      <ActionToast notice={notice} setNotice={setNotice} />
       {error && <NoticeBox notice={{ kind: 'error', text: error }} />}
 
       <div className="team-metrics">

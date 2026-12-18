@@ -3,6 +3,7 @@ import type { FormEvent } from 'react'
 import AdminLayout from '../layouts/AdminLayout'
 import SpecialtyFormDialog from '../components/admin/SpecialtyFormDialog'
 import NoticeBox from '../components/ui/NoticeBox'
+import ActionToast from '../components/ui/ActionToast'
 import Spinner from '../components/ui/Spinner'
 import { useAuthSession } from '../hooks/useAuthSession'
 import { specialtyService } from '../services/specialtyService'
@@ -98,7 +99,7 @@ export default function AdminSpecialtiesPage() {
         <button className="specialty-create-button" type="button" onClick={openCreate}><span aria-hidden="true">＋</span> Thêm chuyên khoa</button>
       </div>
 
-      <NoticeBox notice={notice} />
+      <ActionToast notice={notice} setNotice={setNotice} />
       {error && <NoticeBox notice={{ kind: 'error', text: error }} />}
 
       <div className="specialty-metrics">

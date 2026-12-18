@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import NoticeBox from '../components/ui/NoticeBox'
+import ActionToast from '../components/ui/ActionToast'
 import { PatientEmpty, PatientHeading, downloadBlob } from '../components/patient/PatientUi'
 import PatientLayout from '../layouts/PatientLayout'
 import { useAuthSession } from '../hooks/useAuthSession'
@@ -42,7 +43,7 @@ export default function PatientMedicalRecordsPage() {
 
   return <PatientLayout title="Hồ sơ y tế" activePage="medical">
     <PatientHeading title="Hồ sơ y tế" description="Tra cứu chẩn đoán, hướng dẫn điều trị, đơn thuốc và tệp đính kèm sau buổi khám." />
-    <NoticeBox notice={notice} />
+    <ActionToast notice={notice} setNotice={setNotice} />
     <section className="patient-card patient-filter-card"><label>Hồ sơ bệnh nhân<select value={profileFilter} onChange={(event) => setProfileFilter(event.target.value)}><option value="">Tất cả hồ sơ</option>{profiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.fullName}</option>)}</select></label><span className="patient-record-count">{filtered.length} hồ sơ khám</span></section>
     <NoticeBox notice={error ? { kind: 'error', text: error } : null} />
     <div className="patient-record-list">{loading ? <section className="patient-card"><PatientEmpty title="Đang tải hồ sơ y tế…" /></section> : filtered.length ? filtered.slice().sort((a,b) => b.createdAt.localeCompare(a.createdAt)).map((record) => <article className="patient-card patient-record-card" key={record.id}>

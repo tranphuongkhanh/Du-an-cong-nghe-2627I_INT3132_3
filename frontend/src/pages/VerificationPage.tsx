@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import Field from '../components/ui/Field'
-import NoticeBox from '../components/ui/NoticeBox'
+import ActionToast from '../components/ui/ActionToast'
 import Spinner from '../components/ui/Spinner'
 import { ROUTES } from '../constants/routes'
 import { authService } from '../services/authService'
@@ -61,7 +61,7 @@ export default function VerificationPage() {
         <h1>{token ? (verifying ? 'Đang xác thực...' : verified ? 'Email đã sẵn sàng.' : 'Kiểm tra email.') : 'Kiểm tra hộp thư.'}</h1>
         <p>{token ? (verifying ? 'Đang xác nhận liên kết bảo mật của bạn.' : verified ? 'Tài khoản đã được kích hoạt. Hãy đăng nhập để tiếp tục.' : 'Liên kết có thể đã hết hạn hoặc được sử dụng. Bạn có thể yêu cầu gửi liên kết mới.') : email ? <>Chúng tôi đã tạo tài khoản cho <strong>{email}</strong>. Hãy mở email xác thực để kích hoạt.</> : 'Nhập email đã đăng ký để yêu cầu gửi lại liên kết kích hoạt.'}</p>
       </div>
-      <NoticeBox notice={notice} />
+      <ActionToast notice={notice} setNotice={setNotice} />
       {!verified && (
         <form className="auth-form" onSubmit={resend} noValidate>
           <Field id="verify-email" label="Email đăng ký" value={email} onChange={setEmail} type="email" autoComplete="email" error={emailError} />

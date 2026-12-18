@@ -5,6 +5,7 @@ import TeamMemberDialog from '../components/admin/TeamMemberDialog'
 import DoctorDetailDialog from '../components/admin/DoctorDetailDialog'
 import AdminPasswordResetDialog from '../components/admin/AdminPasswordResetDialog'
 import NoticeBox from '../components/ui/NoticeBox'
+import ActionToast from '../components/ui/ActionToast'
 import Spinner from '../components/ui/Spinner'
 import { useAuthSession } from '../hooks/useAuthSession'
 import { doctorService } from '../services/doctorService'
@@ -167,7 +168,7 @@ export default function AdminDoctorsPage() {
         <button className="team-create-button" type="button" onClick={openCreate}><span aria-hidden="true">＋</span> Thêm bác sĩ</button>
       </div>
 
-      <NoticeBox notice={notice} />
+      <ActionToast notice={notice} setNotice={setNotice} />
       {error && <NoticeBox notice={{ kind: 'error', text: error }} />}
       {specialtyError && <NoticeBox notice={{ kind: 'error', text: specialtyError }} />}
       {accountError && <NoticeBox notice={{ kind: 'error', text: accountError }} />}

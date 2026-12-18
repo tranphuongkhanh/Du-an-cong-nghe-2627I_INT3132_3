@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import AdminLayout from '../layouts/AdminLayout'
 import NoticeBox from '../components/ui/NoticeBox'
+import ActionToast from '../components/ui/ActionToast'
 import Spinner from '../components/ui/Spinner'
 import { WorkspaceHeading, WorkspaceLoading, WorkspaceStatus } from '../components/admin/AdminWorkspace'
 import { useAuthSession } from '../hooks/useAuthSession'
@@ -103,7 +104,7 @@ export default function AdminPatientsPage() {
   return (
     <AdminLayout title="Bệnh nhân" activePage="patients">
       <WorkspaceHeading title="Tài khoản bệnh nhân" description="Tìm tài khoản và quản lý trạng thái truy cập." />
-      <NoticeBox notice={notice} />
+      <ActionToast notice={notice} setNotice={setNotice} />
       <div className="workspace-metrics"><article><span>Đang hoạt động</span><strong>{activeCount}</strong><small>Trong kết quả hiện tại</small></article><article><span>Chờ xác minh</span><strong>{pendingCount}</strong><small>Trong kết quả hiện tại</small></article><article><span>Đã khóa</span><strong>{lockedCount}</strong><small>Trong kết quả hiện tại</small></article></div>
       <section className="workspace-panel workspace-filter-panel"><form className="workspace-filters" onSubmit={applyFilters}>
         <label className="workspace-search-field"><span>Tìm bệnh nhân</span><input value={keywordDraft} onChange={(event) => setKeywordDraft(event.target.value)} placeholder="Tên, email hoặc số điện thoại" /></label>

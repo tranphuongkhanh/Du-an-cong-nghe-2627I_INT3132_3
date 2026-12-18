@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import ReceptionLayout from '../layouts/ReceptionLayout'
-import NoticeBox from '../components/ui/NoticeBox'
+import ActionToast from '../components/ui/ActionToast'
 import Spinner from '../components/ui/Spinner'
 import { WorkspaceStatus, clinicTodayInput } from '../components/admin/AdminWorkspace'
 import { useAuthSession } from '../hooks/useAuthSession'
@@ -64,7 +64,7 @@ export default function ReceptionQueuePage() {
 
   return <ReceptionLayout title="Hàng chờ" activePage="queue">
     <div className="reception-heading"><div><h1>Hàng chờ khám</h1><p>Theo dõi bệnh nhân đã check-in theo bác sĩ và ngày khám.</p></div></div>
-    <NoticeBox notice={notice} />
+    <ActionToast notice={notice} setNotice={setNotice} />
     <section className="workspace-panel workspace-filter-panel"><div className="reception-toolbar"><label><span>Bác sĩ</span><select value={doctorId} onChange={(event) => setDoctorId(event.target.value)} disabled={loadingDoctors}><option value="">Chọn bác sĩ</option>{doctors.map((doctor) => <option key={doctor.id} value={doctor.id}>{doctor.fullName} · {doctor.specialtyName}</option>)}</select></label><label><span>Ngày khám</span><input type="date" value={date} onChange={(event) => setDate(event.target.value)} /></label><button className="reception-secondary" type="button" onClick={() => setRefreshKey((value) => value + 1)} disabled={!doctorId}>Làm mới hàng chờ</button></div></section>
     <div className="reception-queue-cards"><article><span>Đang chờ bác sĩ</span><strong>{loadingQueue ? '—' : waiting}</strong></article><article><span>Đang khám</span><strong>{loadingQueue ? '—' : inProgress}</strong></article><article><span>Bác sĩ</span><strong className="reception-queue-ticket">{doctors.find((item) => String(item.id) === doctorId)?.fullName || '—'}</strong></article></div>
     <section className="workspace-panel workspace-table-panel"><div className="workspace-panel-heading"><div><h2>Thứ tự tiếp đón</h2><p>{queue.length} bệnh nhân trong hàng chờ</p></div></div>

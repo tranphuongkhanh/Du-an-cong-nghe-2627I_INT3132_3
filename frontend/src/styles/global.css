@@ -168,6 +168,48 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 .notice { margin: 0 0 14px; padding: 10px 12px; border: 1px solid; border-radius: 8px; font-size: 14px; line-height: 1.55; }
 .notice-error { border-color: #f0d5d0; background: #fff7f5; color: #995144; }
 .notice-success { border-color: #cce5d9; background: #f1faf5; color: #2d6c55; }
+
+.action-toast {
+  position: fixed;
+  z-index: 100;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: max(16px, env(safe-area-inset-left));
+  right: max(16px, env(safe-area-inset-right));
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.action-toast .notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  max-width: 24rem;
+  margin: 0;
+  box-shadow: 0 6px 20px rgba(19, 44, 42, .14);
+  pointer-events: auto;
+  overflow-wrap: anywhere;
+}
+
+.action-toast button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -3px -4px -3px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.action-toast button:hover { background: rgba(19, 44, 42, .08); }
+.action-toast button:focus-visible { outline: 2px solid currentColor; }
 .back-link { color: #71817c; font-size: 14px; font-weight: 600; text-decoration: none; }
 .round-symbol { display: grid; width: 39px; height: 39px; margin-bottom: 16px; place-items: center; border: 1px solid #d8e9e1; border-radius: 12px 12px 12px 3px; background: #eff7f3; color: var(--jade); font-size: 18px; }
 .symbol-success { border-color: #c9e4d6; background: #e9f6ef; color: #33785b; }

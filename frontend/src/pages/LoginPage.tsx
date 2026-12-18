@@ -3,7 +3,7 @@ import type { FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import AuthTabs from '../components/auth/AuthTabs'
 import Field from '../components/ui/Field'
-import NoticeBox from '../components/ui/NoticeBox'
+import ActionToast from '../components/ui/ActionToast'
 import PasswordField from '../components/ui/PasswordField'
 import Spinner from '../components/ui/Spinner'
 import { ROUTES } from '../constants/routes'
@@ -57,7 +57,7 @@ export default function LoginPage() {
         <h1>Rất vui được gặp lại.</h1>
       </div>
       <AuthTabs active="login" />
-      <NoticeBox notice={notice} />
+      <ActionToast notice={notice} setNotice={setNotice} />
       <form className="auth-form" onSubmit={submit} noValidate>
         <Field id="identifier" label="Email hoặc số điện thoại" value={identifier} onChange={setIdentifier} autoComplete="username" error={errors.identifier} />
         <div className="password-row">

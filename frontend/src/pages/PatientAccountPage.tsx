@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import NoticeBox from '../components/ui/NoticeBox'
+import ActionToast from '../components/ui/ActionToast'
 import { PatientHeading } from '../components/patient/PatientUi'
 import PatientLayout from '../layouts/PatientLayout'
 import { useAuthSession } from '../hooks/useAuthSession'
@@ -61,7 +62,7 @@ export default function PatientAccountPage() {
 
   return <PatientLayout title="Tài khoản" activePage="account">
     <PatientHeading title="Tài khoản của tôi" description="Cập nhật thông tin liên hệ và bảo vệ tài khoản bằng mật khẩu mới." />
-    <NoticeBox notice={notice} /><NoticeBox notice={error ? { kind: 'error', text: error } : null} />
+    <ActionToast notice={notice} setNotice={setNotice} /><NoticeBox notice={error ? { kind: 'error', text: error } : null} />
     <div className="patient-grid patient-account-grid">
       <section className="patient-card"><div className="patient-panel-head" style={{ padding: 0, marginBottom: 16 }}><div><h2>Thông tin cá nhân</h2><p>Email mới có thể cần xác thực lại.</p></div></div>
         {loading ? <div className="patient-empty">Đang tải tài khoản…</div> : <form className="patient-form" onSubmit={saveAccount}><label>Họ và tên<input required maxLength={150} value={account.fullName} onChange={(event) => setAccount((value) => ({ ...value, fullName: event.target.value }))} /></label><label>Email<input type="email" required value={account.email} onChange={(event) => setAccount((value) => ({ ...value, email: event.target.value }))} /></label><label>Số điện thoại<input type="tel" value={account.phone} onChange={(event) => setAccount((value) => ({ ...value, phone: event.target.value }))} placeholder="09xxxxxxxx" /></label><button className="patient-primary" disabled={saving}>{saving ? 'Đang lưu…' : 'Lưu thay đổi'}</button></form>}

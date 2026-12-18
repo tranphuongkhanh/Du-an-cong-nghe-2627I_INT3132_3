@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import AdminLayout from '../layouts/AdminLayout'
 import NoticeBox from '../components/ui/NoticeBox'
+import ActionToast from '../components/ui/ActionToast'
 import Spinner from '../components/ui/Spinner'
 import { WorkspaceHeading, WorkspaceStatus, clinicDateTimeBound, clinicTodayInput } from '../components/admin/AdminWorkspace'
 import { useAuthSession } from '../hooks/useAuthSession'
@@ -86,7 +87,7 @@ export default function AdminDoctorSchedulesPage() {
 
   return <AdminLayout title="Lịch bác sĩ" activePage="schedules">
     <WorkspaceHeading title="Ngày nghỉ đột xuất" description="Xem lịch bị ảnh hưởng trước khi đóng khung giờ của bác sĩ." />
-    <NoticeBox notice={notice} />
+    <ActionToast notice={notice} setNotice={setNotice} />
     {error && <NoticeBox notice={{ kind: 'error', text: error }} />}
     <section className="workspace-panel workspace-schedule-form"><div className="workspace-panel-heading"><div><h2>Chọn bác sĩ và ngày nghỉ</h2><p>Hệ thống sẽ đóng slot trống trong ngày đã chọn.</p></div></div>
       {loadingDoctors ? <div className="workspace-state"><Spinner dark /><span>Đang tải danh sách bác sĩ...</span></div> : doctors.length === 0 ? <div className="workspace-empty"><strong>Chưa có bác sĩ để điều chỉnh</strong><span>Thêm bác sĩ trước khi ghi nhận ngày nghỉ.</span></div> : <form className="workspace-filters" onSubmit={loadPreview}>

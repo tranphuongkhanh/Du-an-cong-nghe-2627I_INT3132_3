@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import PasswordField from '../components/ui/PasswordField'
-import NoticeBox from '../components/ui/NoticeBox'
+import ActionToast from '../components/ui/ActionToast'
 import Spinner from '../components/ui/Spinner'
 import { ROUTES } from '../constants/routes'
 import { authService } from '../services/authService'
@@ -50,7 +50,7 @@ export default function ResetPasswordPage() {
         <h1>Tạo mật khẩu mới.</h1>
         <p>Chọn mật khẩu mới để bảo vệ tài khoản của bạn.</p>
       </div>
-      <NoticeBox notice={notice} />
+      <ActionToast notice={notice} setNotice={setNotice} />
       <form className="auth-form" onSubmit={submit} noValidate>
         <PasswordField id="reset-password" label="Mật khẩu mới" value={password} onChange={setPassword} autoComplete="new-password" error={errors.password} hint="Tối thiểu 6 ký tự." />
         <PasswordField id="reset-password-confirm" label="Nhập lại mật khẩu mới" value={confirmPassword} onChange={setConfirmPassword} autoComplete="new-password" error={errors.confirmPassword} />

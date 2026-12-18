@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import NoticeBox from '../components/ui/NoticeBox'
+import ActionToast from '../components/ui/ActionToast'
 import { PatientEmpty, PatientHeading } from '../components/patient/PatientUi'
 import PatientLayout from '../layouts/PatientLayout'
 import { useAuthSession } from '../hooks/useAuthSession'
@@ -49,7 +50,7 @@ export default function PatientNotificationsPage() {
 
   return <PatientLayout title="Thông báo" activePage="notifications">
     <PatientHeading title="Thông báo" description="Cập nhật về lịch hẹn và hoạt động liên quan đến hồ sơ của bạn." action={<button className="patient-soft-button" disabled={!unread || savingId === -1} type="button" onClick={markAll}>{savingId === -1 ? 'Đang cập nhật…' : 'Đánh dấu tất cả đã đọc'}</button>} />
-    <NoticeBox notice={notice} /><NoticeBox notice={error ? { kind: 'error', text: error } : null} />
+    <ActionToast notice={notice} setNotice={setNotice} /><NoticeBox notice={error ? { kind: 'error', text: error } : null} />
     <section className="patient-card patient-notification-panel"><div className="patient-panel-head"><div><h2>Hộp thư</h2><p>{unread} thông báo chưa đọc</p></div><label className="patient-toggle-filter"><input type="checkbox" checked={unreadOnly} onChange={(event) => { setUnreadOnly(event.target.checked); setPage(0) }} /> Chỉ xem chưa đọc</label></div>
       {loading ? <PatientEmpty title="Đang tải thông báo…" /> : data?.content.length ? data.content.map((item) => <article key={item.id} className={`patient-notice-card ${item.read ? '' : 'unread'}`}><span className="patient-notice-mark" aria-hidden="true" /><div className="patient-notice-content"><div className="patient-notice-title"><h3>{item.title}</h3>{!item.read && <span className="patient-badge">Mới</span>}</div><p>{item.content}</p><small>{formatClinicDateTime(item.createdAt || item.sentAt || '')}{item.appointmentId ? ` · Lịch hẹn #${item.appointmentId}` : ''}</small></div>{!item.read && <button className="patient-soft-button" type="button" disabled={savingId === item.id} onClick={() => markRead(item)}>{savingId === item.id ? 'Đang lưu…' : 'Đã đọc'}</button>}</article>) : <PatientEmpty title="Không có thông báo" detail={unreadOnly ? 'Bạn đã đọc hết thông báo.' : 'Thông báo mới về lịch hẹn sẽ xuất hiện tại đây.'} />}
       {data && data.totalPages > 1 && <div className="patient-pagination"><span>Trang {data.number + 1} / {data.totalPages}</span><div><button className="patient-soft-button" type="button" disabled={page <= 0} onClick={() => setPage((value) => Math.max(0, value - 1))}>Trước</button><button className="patient-soft-button" type="button" disabled={page + 1 >= data.totalPages} onClick={() => setPage((value) => value + 1)}>Sau</button></div></div>}

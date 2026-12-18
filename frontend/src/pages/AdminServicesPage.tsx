@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import AdminLayout from '../layouts/AdminLayout'
 import NoticeBox from '../components/ui/NoticeBox'
+import ActionToast from '../components/ui/ActionToast'
 import Spinner from '../components/ui/Spinner'
 import { WorkspaceHeading, WorkspaceLoading, WorkspaceStatus } from '../components/admin/AdminWorkspace'
 import { useAuthSession } from '../hooks/useAuthSession'
@@ -113,7 +114,7 @@ export default function AdminServicesPage() {
 
   return <AdminLayout title="Dịch vụ & bảng giá" activePage="services">
     <WorkspaceHeading title="Dịch vụ & bảng giá" description="Cập nhật danh mục khám và mức phí theo chuyên khoa." action={<button className="workspace-primary-button" type="button" onClick={() => { setSelectedService(null); setDialogOpen(true) }}>＋ Thêm dịch vụ</button>} />
-    <NoticeBox notice={notice} />
+    <ActionToast notice={notice} setNotice={setNotice} />
     {lookupError && <NoticeBox notice={{ kind: 'error', text: lookupError }} />}
     <section className="workspace-panel workspace-filter-panel"><form className="workspace-filters" onSubmit={applyFilters}>
       <label className="workspace-search-field"><span>Tìm dịch vụ</span><input value={keywordDraft} onChange={(event) => setKeywordDraft(event.target.value)} placeholder="Tên hoặc mô tả dịch vụ" /></label>

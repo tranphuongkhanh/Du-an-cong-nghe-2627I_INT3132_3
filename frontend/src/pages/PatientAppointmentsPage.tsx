@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import NoticeBox from '../components/ui/NoticeBox'
+import ActionToast from '../components/ui/ActionToast'
 import { PatientEmpty, PatientHeading, PatientStatus } from '../components/patient/PatientUi'
 import PatientLayout from '../layouts/PatientLayout'
 import { useAuthSession } from '../hooks/useAuthSession'
@@ -135,7 +136,7 @@ export default function PatientAppointmentsPage() {
 
   return <PatientLayout title="Lịch khám" activePage="appointments">
     <PatientHeading title="Lịch khám của tôi" description="Đặt lịch mới, theo dõi trạng thái và quản lý các buổi khám." action={<button className="patient-primary" type="button" onClick={openNewBooking}>＋ Đặt lịch khám</button>} />
-    <NoticeBox notice={notice} />
+    <ActionToast notice={notice} setNotice={setNotice} />
     <section className="patient-card patient-filter-card"><label>Lọc theo hồ sơ<select value={profileFilter} onChange={(event) => setProfileFilter(event.target.value)}><option value="">Tất cả hồ sơ</option>{profiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.fullName}</option>)}</select></label><label>Trạng thái<select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option value="">Tất cả trạng thái</option>{[['PENDING','Chờ xác nhận'],['CONFIRMED','Đã xác nhận'],['CHECKED_IN','Đã tiếp nhận'],['IN_PROGRESS','Đang khám'],['COMPLETED','Đã hoàn tất'],['CANCELLED','Đã hủy'],['NO_SHOW','Không đến khám']].map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label><button className="patient-soft-button" type="button" onClick={reload}>Làm mới</button></section>
     <NoticeBox notice={error ? { kind: 'error', text: error } : null} />
     <section className="patient-card patient-table-card"><div className="patient-panel-head"><div><h2>Danh sách lịch hẹn</h2><p>{visibleAppointments.length} lịch hẹn</p></div></div>

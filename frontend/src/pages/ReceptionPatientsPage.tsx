@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import ReceptionLayout from '../layouts/ReceptionLayout'
 import NoticeBox from '../components/ui/NoticeBox'
+import ActionToast from '../components/ui/ActionToast'
 import Spinner from '../components/ui/Spinner'
 import { useAuthSession } from '../hooks/useAuthSession'
 import { receptionService } from '../services/receptionService'
@@ -74,7 +75,7 @@ export default function ReceptionPatientsPage() {
 
   return <ReceptionLayout title="Bệnh nhân" activePage="patients">
     <div className="reception-heading"><div><h1>Hồ sơ bệnh nhân</h1><p>Tìm hồ sơ và cập nhật thông tin hành chính tại quầy.</p></div><button className="reception-primary" type="button" onClick={() => { setSelected(null); setDialogOpen(true) }}>＋ Tạo hồ sơ vãng lai</button></div>
-    <NoticeBox notice={notice} />
+    <ActionToast notice={notice} setNotice={setNotice} />
     <section className="workspace-panel workspace-filter-panel"><form className="reception-toolbar" onSubmit={search}><label className="reception-search"><span>Tìm theo tên, số điện thoại hoặc mã hồ sơ</span><input value={keywordDraft} onChange={(event) => setKeywordDraft(event.target.value)} placeholder="Nhập thông tin bệnh nhân" /></label><button className="reception-primary" type="submit">Tìm hồ sơ</button></form></section>
     <section className="workspace-panel workspace-table-panel"><div className="workspace-panel-heading"><div><h2>Kết quả tìm kiếm</h2><p>{searched ? patients.length + ' hồ sơ' : 'Tìm hồ sơ để bắt đầu'}</p></div></div>
       {loading ? <div className="reception-page-state"><Spinner dark /> Đang tìm hồ sơ...</div> : error ? <div className="reception-page-state"><strong>Không thể tìm hồ sơ</strong><span>{error}</span><button className="reception-secondary" type="button" onClick={() => setRefreshKey((value) => value + 1)}>Thử lại</button></div> : !searched ? <div className="reception-empty"><strong>Tra cứu trước khi tạo hồ sơ</strong><span>Tìm theo tên, số điện thoại hoặc mã hồ sơ để tránh tạo trùng.</span></div> : patients.length === 0 ? <div className="reception-empty"><strong>Không tìm thấy hồ sơ</strong><span>Nếu bệnh nhân chưa có hồ sơ, có thể tạo hồ sơ vãng lai.</span></div> : <div className="workspace-table-scroll"><table className="reception-table"><thead><tr><th>BỆNH NHÂN</th><th>NGÀY SINH</th><th>GIỚI TÍNH</th><th>ĐIỆN THOẠI</th><th>ĐỊA CHỈ</th><th></th></tr></thead><tbody>{patients.map((patient) => <tr key={patient.id}><td><div className="reception-person"><span>{patient.fullName.trim().charAt(0).toLocaleUpperCase('vi')}</span><span><strong>{patient.fullName}</strong><small>Hồ sơ #{patient.id} · {patient.accountId ? 'Có tài khoản' : 'Vãng lai'}</small></span></div></td><td>{formatClinicDate(patient.dob)}</td><td>{patient.gender === 'MALE' ? 'Nam' : patient.gender === 'FEMALE' ? 'Nữ' : patient.gender === 'OTHER' ? 'Khác' : '—'}</td><td>{patient.phone || '—'}</td><td>{patient.address || '—'}</td><td><button className="reception-secondary" type="button" onClick={() => { setSelected(patient); setDialogOpen(true) }}>Cập nhật</button></td></tr>)}</tbody></table></div>}
