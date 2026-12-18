@@ -1,3 +1,4 @@
+import { useConfirmation } from '../context/ConfirmationContext'
 import { useEffect, useState } from 'react'
 import ReceptionLayout from '../layouts/ReceptionLayout'
 import ActionToast from '../components/ui/ActionToast'
@@ -10,6 +11,7 @@ import { formatClinicDateTime } from '../utils/dates'
 import { getErrorMessage } from '../utils/apiErrors'
 
 export default function ReceptionQueuePage() {
+  const { confirm } = useConfirmation()
   const { session } = useAuthSession()
   const accessToken = session?.accessToken || ''
   const [doctors, setDoctors] = useState<ReceptionDoctor[]>([])
@@ -49,7 +51,11 @@ export default function ReceptionQueuePage() {
   }, [accessToken, doctorId, date, refreshKey])
 
   async function markNoShow(appointment: ReceptionAppointment) {
-    if (!window.confirm('Đánh dấu ' + appointment.patientName + ' vắng mặt?')) return
+    if (!await confirm({
+      title: `Đánh dấu ${appointment.patientName} vắng mặt?`,
+      action: 'Đánh dấu vắng mặt',
+      danger: true,
+    })) return
     setUpdatingId(appointment.id)
     try {
       await receptionService.markNoShow(accessToken, appointment.id)

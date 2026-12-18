@@ -1,3 +1,4 @@
+import { useConfirmation } from '../context/ConfirmationContext'
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import ActionToast from '../components/ui/ActionToast'
@@ -13,6 +14,7 @@ const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Mi
 const blankMedical: MedicalInput = { symptoms: '', diagnosis: '', advice: '', followUpDate: null, prescriptions: [] }
 
 export default function DoctorAppointmentsPage() {
+  const { prompt } = useConfirmation()
   const { session } = useAuthSession()
   const token = session?.accessToken || ''
   const [date, setDate] = useState(today())
@@ -48,6 +50,17 @@ export default function DoctorAppointmentsPage() {
 
   const filtered = useMemo(() => appointments.filter((item) => !statusFilter || item.status === statusFilter), [appointments,statusFilter])
   const existingAttachmentCount = existingRecord?.attachments?.length ?? 0
+  async function rejectAppointment(id: number) {
+    const reason = await prompt({
+      title: 'Từ chối lịch hẹn?',
+      action: 'Từ chối lịch',
+      input: { label: 'Lý do từ chối lịch hẹn', initialValue: 'Bác sĩ không thể tiếp nhận lịch này' },
+      danger: true,
+    })
+    if (reason === null) return
+    await runAction(id, (token, appointmentId) => doctorSelfService.reject(token, appointmentId, reason), 'Đã từ chối lịch.')
+  }
+
   async function runAction(id:number, action:(token:string,id:number)=>Promise<unknown>, message:string) {
     setActionId(id); setNotice(null)
     try { await action(token,id); setNotice({kind:'success',text:message}); setRefresh((value)=>value+1) }
@@ -100,7 +113,7 @@ export default function DoctorAppointmentsPage() {
     <section className="doctor-panel doctor-filters"><label>Ngày<input type="date" value={date} onChange={event=>setDate(event.target.value)}/></label><label>Khoảng xem<select value={view} onChange={event=>setView(event.target.value as 'day'|'week')}><option value="day">Trong ngày</option><option value="week">Trong tuần</option></select></label><label>Trạng thái<select value={statusFilter} onChange={event=>setStatusFilter(event.target.value)}><option value="">Tất cả</option>{[['PENDING','Chờ xác nhận'],['CONFIRMED','Đã xác nhận'],['CHECKED_IN','Đã check-in'],['IN_PROGRESS','Đang khám'],['COMPLETED','Hoàn tất'],['CANCELLED','Đã hủy'],['NO_SHOW','Vắng mặt']].map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label><button className="doctor-button doctor-button-light" type="button" onClick={()=>setRefresh(value=>value+1)}>Làm mới</button></section>
     <section className="doctor-panel doctor-appointments-panel"><div className="doctor-panel-head"><div><h2>{view==='day'?'Danh sách trong ngày':'Lịch tuần'}</h2><p>{filtered.length} lịch hẹn</p></div></div>
       {loading?<DoctorEmpty title="Đang tải lịch khám…"/>:error?<div className="doctor-error">{error}</div>:filtered.length===0?<DoctorEmpty title="Chưa có lịch hẹn" text="Lịch khám được phân công sẽ xuất hiện tại đây."/>:<div className="doctor-table-scroll"><table className="doctor-table"><thead><tr><th>Giờ khám</th><th>Bệnh nhân</th><th>Dịch vụ</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>{filtered.map(item=><tr key={item.id}><td><strong>{formatClinicDateTime(item.startTime)}</strong><small>Lịch #{item.id}{item.queueNumber?` · Số ${item.queueNumber}`:''}</small></td><td><strong>{item.patientName}</strong><small>Hồ sơ #{item.profileId}</small></td><td>{item.serviceName}</td><td><DoctorStatus value={item.status}/></td><td><div className="doctor-row-actions"><button type="button" className="doctor-button doctor-button-light" onClick={()=>void openPatient(item)}>Hồ sơ</button>
-        {item.status==='PENDING'&&<><button className="doctor-button doctor-button-primary" disabled={actionId===item.id} onClick={()=>void runAction(item.id,doctorSelfService.confirm,'Đã xác nhận lịch khám.')}>Xác nhận</button><button className="doctor-button doctor-button-warn" disabled={actionId===item.id} onClick={()=>{const reason=window.prompt('Lý do từ chối lịch hẹn:','Bác sĩ không thể tiếp nhận lịch này');if(reason!==null)void doctorSelfService.reject(token,item.id,reason).then(()=>{setNotice({kind:'success',text:'Đã từ chối lịch.'});setRefresh(v=>v+1)}).catch((e:unknown)=>setNotice({kind:'error',text:getErrorMessage(e)}))}}>Từ chối</button></>}
+        {item.status==='PENDING'&&<><button className="doctor-button doctor-button-primary" disabled={actionId===item.id} onClick={()=>void runAction(item.id,doctorSelfService.confirm,'Đã xác nhận lịch khám.')}>Xác nhận</button><button className="doctor-button doctor-button-warn" disabled={actionId===item.id} onClick={() => void rejectAppointment(item.id)}>Từ chối</button></>}
         {item.status==='CHECKED_IN'&&<><button className="doctor-button doctor-button-primary" disabled={actionId===item.id} onClick={()=>void runAction(item.id,doctorSelfService.start,'Đã bắt đầu buổi khám.')}>Bắt đầu khám</button><button className="doctor-button doctor-button-light" onClick={()=>void openMedical(item)}>Ghi kết quả</button></>}
         {item.status==='IN_PROGRESS'&&<><button className="doctor-button doctor-button-light" onClick={()=>void openMedical(item)}>Ghi kết quả</button><button className="doctor-button doctor-button-primary" disabled={actionId===item.id} onClick={()=>void completeVisit(item)}>Hoàn tất</button></>}
         {item.status==='CONFIRMED'&&<button className="doctor-button doctor-button-warn" disabled={actionId===item.id} onClick={()=>void runAction(item.id,doctorSelfService.noShow,'Đã ghi nhận bệnh nhân vắng mặt.')}>Vắng mặt</button>}

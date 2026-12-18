@@ -1,3 +1,5 @@
+import { useConfirmation } from '../context/ConfirmationContext'
+import SpecialtySelect from '../components/ui/SpecialtySelect'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Link } from 'react-router-dom'
@@ -17,6 +19,7 @@ const statusOptions = ['PENDING', 'CONFIRMED', 'CHECKED_IN', 'IN_PROGRESS', 'COM
 const datePart = (value: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(value))
 
 export default function ReceptionAppointmentsPage() {
+  const { confirm, prompt } = useConfirmation()
   const { session } = useAuthSession()
   const accessToken = session?.accessToken || ''
   const [appointments, setAppointments] = useState<ReceptionAppointment[]>([])
@@ -161,9 +164,24 @@ export default function ReceptionAppointmentsPage() {
     finally { setMutating(false) }
   }
 
+  async function markSelectedNoShow() {
+    if (!selected || !await confirm({
+      title: 'Đánh dấu bệnh nhân vắng mặt?',
+      message: selected.patientName,
+      action: 'Đánh dấu vắng mặt',
+      danger: true,
+    })) return
+    await updateAppointment((id) => receptionService.markNoShow(accessToken, id), 'Đã ghi nhận bệnh nhân vắng mặt.')
+  }
+
   async function cancelSelected(reject = false) {
     if (!selected) return
-    const reason = window.prompt(reject ? 'Lý do từ chối lịch:' : 'Lý do hủy lịch (có thể để trống):')
+    const reason = await prompt({
+      title: reject ? 'Từ chối lịch hẹn?' : 'Hủy lịch hẹn?',
+      action: reject ? 'Từ chối lịch' : 'Hủy lịch',
+      input: { label: reject ? 'Lý do từ chối lịch' : 'Lý do hủy lịch (không bắt buộc)' },
+      danger: true,
+    })
     if (reason === null) return
     await updateAppointment((id) => reject ? receptionService.rejectAppointment(accessToken, id, reason) : receptionService.cancelAppointment(accessToken, id, reason), reject ? 'Đã từ chối lịch hẹn.' : 'Đã hủy lịch hẹn.')
   }
@@ -223,7 +241,7 @@ export default function ReceptionAppointmentsPage() {
         {patient && <div className="reception-selected-patient"><span><strong>{patient.fullName}</strong> · Hồ sơ #{patient.id} · {patient.phone || 'Chưa có số điện thoại'}</span><button type="button" onClick={() => setPatient(null)}>Đổi hồ sơ</button></div>}
         {!patient && patientChoices.length > 0 && <div className="reception-patient-choices">{patientChoices.slice(0, 8).map((choice) => <button type="button" key={choice.id} onClick={() => { setPatient(choice); setPatientChoices([]) }}><span>{choice.fullName}</span><span>#{choice.id} · {choice.phone || 'Không có SĐT'}</span></button>)}</div>}
         {!patient && <div className="reception-patient-hint">Chưa có hồ sơ? <Link to={ROUTES.RECEPTION_PATIENTS} onClick={() => setCreateOpen(false)}>Tạo hồ sơ bệnh nhân</Link></div>}
-        <div className="reception-form-grid"><label><span>Chuyên khoa</span><select required value={bookingSpecialty} onChange={(event) => { setBookingSpecialty(event.target.value); setBookingDoctor(''); setBookingService(''); setBookingSlot('') }}><option value="">Chọn chuyên khoa</option>{specialties.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label><label><span>Bác sĩ</span><select required value={bookingDoctor} onChange={(event) => { setBookingDoctor(event.target.value); setBookingSlot('') }} disabled={!bookingSpecialty}><option value="">Chọn bác sĩ</option>{filteredDoctors.map((item) => <option key={item.id} value={item.id}>{item.fullName}</option>)}</select></label></div>
+        <div className="reception-form-grid"><SpecialtySelect options={specialties} value={bookingSpecialty} onChange={(value) => { setBookingSpecialty(value); setBookingDoctor(''); setBookingService(''); setBookingSlot('') }} /><label><span>Bác sĩ</span><select required value={bookingDoctor} onChange={(event) => { setBookingDoctor(event.target.value); setBookingSlot('') }} disabled={!bookingSpecialty}><option value="">Chọn bác sĩ</option>{filteredDoctors.map((item) => <option key={item.id} value={item.id}>{item.fullName}</option>)}</select></label></div>
         <div className="reception-form-grid"><label><span>Dịch vụ</span><select required value={bookingService} onChange={(event) => setBookingService(event.target.value)} disabled={!bookingSpecialty}><option value="">Chọn dịch vụ</option>{filteredServices.map((item) => <option key={item.id} value={item.id}>{item.name} · {formatVnd(item.price)}</option>)}</select></label><label><span>Ngày khám</span><input type="date" min={clinicTodayInput()} value={bookingDate} onChange={(event) => { setBookingDate(event.target.value); setBookingSlot('') }} required /></label></div>
         <label><span>Khung giờ còn trống</span>{slotsLoading ? <div className="reception-page-state"><Spinner dark /> Đang tải khung giờ...</div> : bookingSlots.length === 0 ? <div className="reception-empty reception-slot-empty"><strong>{bookingDoctor ? 'Không còn khung giờ trống' : 'Chọn chuyên khoa và bác sĩ trước'}</strong><span>Chọn ngày khám để tải giờ có thể đặt.</span></div> : <div className="reception-slot-grid">{bookingSlots.map((slot) => <button type="button" key={slot.id} className={'reception-slot' + (String(slot.id) === bookingSlot ? ' selected' : '')} onClick={() => setBookingSlot(String(slot.id))}>{formatClinicDateTime(slot.startTime).split(' ')[1]}</button>)}</div>}</label>
         <label><span>Lý do khám (không bắt buộc)</span><textarea value={bookingReason} onChange={(event) => setBookingReason(event.target.value)} maxLength={2000} /></label>
@@ -239,7 +257,7 @@ export default function ReceptionAppointmentsPage() {
         {selected.status === 'PENDING' && <><button className="reception-primary" type="button" disabled={mutating} onClick={() => void updateAppointment((id) => receptionService.confirmAppointment(accessToken, id), 'Đã xác nhận lịch hẹn.')}>Xác nhận lịch</button><button className="reception-secondary reception-danger" type="button" disabled={mutating} onClick={() => void cancelSelected(true)}>Từ chối</button></>}
         {['PENDING', 'CONFIRMED'].includes(selected.status) && <><button className="reception-secondary" type="button" disabled={mutating} onClick={() => void updateAppointment((id) => receptionService.receiveCash(accessToken, id), 'Đã ghi nhận thanh toán tiền mặt.')}>Thu tiền mặt</button><button className="reception-secondary" type="button" disabled={mutating} onClick={() => { setRescheduleMode(true); setRescheduleSlot(''); setRescheduleDate(datePart(selected.startTime)) }}>Đổi lịch</button><button className="reception-secondary reception-danger" type="button" disabled={mutating} onClick={() => void cancelSelected()}>Hủy lịch</button></>}
         {selected.status === 'CONFIRMED' && <button className="reception-primary" type="button" disabled={mutating} onClick={() => void updateAppointment((id) => receptionService.checkIn(accessToken, id), 'Check-in thành công.')}>Check-in</button>}
-        {['CONFIRMED', 'CHECKED_IN'].includes(selected.status) && <button className="reception-secondary reception-danger" type="button" disabled={mutating} onClick={() => { if (window.confirm('Đánh dấu bệnh nhân vắng mặt?')) void updateAppointment((id) => receptionService.markNoShow(accessToken, id), 'Đã ghi nhận bệnh nhân vắng mặt.') }}>Vắng mặt</button>}
+        {['CONFIRMED', 'CHECKED_IN'].includes(selected.status) && <button className="reception-secondary reception-danger" type="button" disabled={mutating} onClick={() => void markSelectedNoShow()}>Vắng mặt</button>}
         {mutating && <Spinner dark />}
       </div>}
     </section></div>}

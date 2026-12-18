@@ -1,3 +1,4 @@
+import { useConfirmation } from '../context/ConfirmationContext'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import AdminLayout from '../layouts/AdminLayout'
@@ -14,6 +15,7 @@ import { getErrorMessage } from '../utils/apiErrors'
 type ActionMode = 'role' | 'password'
 
 export default function AdminPatientsPage() {
+  const { confirm } = useConfirmation()
   const { session } = useAuthSession()
   const [patients, setPatients] = useState<AdminAccount[]>([])
   const [keywordDraft, setKeywordDraft] = useState('')
@@ -54,8 +56,12 @@ export default function AdminPatientsPage() {
 
   async function toggleStatus(account: AdminAccount) {
     const nextStatus = account.status === 'ACTIVE' ? 'LOCKED' : 'ACTIVE'
-    const message = nextStatus === 'LOCKED' ? 'Khóa tài khoản này? Các phiên đăng nhập hiện tại sẽ bị thu hồi.' : 'Mở khóa tài khoản này?'
-    if (!window.confirm(message)) return
+    if (!await confirm({
+      title: nextStatus === 'LOCKED' ? 'Khóa tài khoản?' : 'Mở khóa tài khoản?',
+      message: nextStatus === 'LOCKED' ? 'Các phiên đăng nhập hiện tại sẽ bị thu hồi.' : undefined,
+      action: nextStatus === 'LOCKED' ? 'Khóa tài khoản' : 'Mở khóa',
+      danger: nextStatus === 'LOCKED',
+    })) return
     setUpdatingId(account.id)
     setNotice(null)
     try {

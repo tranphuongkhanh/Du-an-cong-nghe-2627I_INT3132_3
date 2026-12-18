@@ -1,3 +1,4 @@
+import { useConfirmation } from '../context/ConfirmationContext'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import AdminLayout from '../layouts/AdminLayout'
@@ -18,6 +19,7 @@ import { getErrorMessage } from '../utils/apiErrors'
 import '../styles/team.css'
 
 export default function AdminDoctorsPage() {
+  const { confirm } = useConfirmation()
   const { session } = useAuthSession()
   const accessToken = session?.accessToken || ''
   const [doctors, setDoctors] = useState<Doctor[]>([])
@@ -145,7 +147,12 @@ export default function AdminDoctorsPage() {
     const account = doctorAccounts.find((item) => item.id === doctor.accountId)
     if (!account) return
     const nextStatus = account.status === 'ACTIVE' ? 'LOCKED' : 'ACTIVE'
-    if (!window.confirm(nextStatus === 'LOCKED' ? 'Khóa tài khoản bác sĩ này? Các phiên đăng nhập đang mở sẽ bị thu hồi.' : 'Mở khóa tài khoản bác sĩ này?')) return
+    if (!await confirm({
+      title: nextStatus === 'LOCKED' ? 'Khóa tài khoản bác sĩ?' : 'Mở khóa tài khoản bác sĩ?',
+      message: nextStatus === 'LOCKED' ? 'Các phiên đăng nhập đang mở sẽ bị thu hồi.' : undefined,
+      action: nextStatus === 'LOCKED' ? 'Khóa tài khoản' : 'Mở khóa',
+      danger: nextStatus === 'LOCKED',
+    })) return
     setUpdatingId(doctor.id)
     setNotice(null)
     try {

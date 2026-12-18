@@ -1,3 +1,4 @@
+import { useConfirmation } from '../context/ConfirmationContext'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import NoticeBox from '../components/ui/NoticeBox'
@@ -13,6 +14,7 @@ const emptyProfile: ProfileInput = { relationship: 'CHILD', fullName: '', dob: '
 const relationLabels: Record<string, string> = { SELF: 'Bản thân', CHILD: 'Con', PARENT: 'Cha/mẹ', SPOUSE: 'Vợ/chồng', OTHER: 'Người thân khác' }
 
 export default function PatientProfilesPage() {
+  const { confirm } = useConfirmation()
   const { session } = useAuthSession()
   const token = session?.accessToken || ''
   const [profiles, setProfiles] = useState<PatientProfile[]>([])
@@ -55,7 +57,12 @@ export default function PatientProfilesPage() {
   }
   async function remove(profile: PatientProfile) {
     if (profile.relationship === 'SELF') return
-    if (!window.confirm(`Xóa hồ sơ của ${profile.fullName}? Hồ sơ đã có lịch khám hoặc bệnh án không thể xóa.`)) return
+    if (!await confirm({
+      title: `Xóa hồ sơ của ${profile.fullName}?`,
+      message: 'Hồ sơ đã có lịch khám hoặc bệnh án không thể xóa.',
+      action: 'Xóa hồ sơ',
+      danger: true,
+    })) return
     try { await patientService.deleteProfile(token, profile.id); setNotice({ kind: 'success', text: 'Đã xóa hồ sơ người thân.' }); setRefresh((value) => value + 1) }
     catch (reason) { setNotice({ kind: 'error', text: getErrorMessage(reason) }) }
   }

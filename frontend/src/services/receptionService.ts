@@ -41,7 +41,7 @@ export interface ReceptionDoctor {
   active: boolean
 }
 
-export interface ReceptionSpecialty { id: number; name: string; active: boolean }
+export interface ReceptionSpecialty { id: number; name: string; description: string | null; active: boolean }
 export interface ReceptionService { id: number; specialtyId: number; specialtyName: string; name: string; description: string | null; price: number; active: boolean }
 export interface ReceptionSlot { id: number; doctorId: number; doctorName: string; specialtyName: string; startTime: string; endTime: string; status: string }
 

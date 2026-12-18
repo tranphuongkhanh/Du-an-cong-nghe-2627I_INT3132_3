@@ -1,3 +1,4 @@
+import { useConfirmation } from '../context/ConfirmationContext'
 import { useEffect, useState } from 'react'
 import type { FormEvent } from 'react'
 import ActionToast from '../components/ui/ActionToast'
@@ -12,6 +13,7 @@ const dateValue=(date:Date)=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_
 const initial:ScheduleInput={workDate:dateValue(new Date(Date.now()+86400000)),shiftStart:'08:00',shiftEnd:'12:00',slotMinutes:30}
 const emptyDay=()=>({workDate:dateValue(new Date(Date.now()+86400000)),note:''})
 export default function DoctorSchedulesPage(){
+  const { confirm } = useConfirmation()
   const {session}=useAuthSession();const token=session?.accessToken||''
   const [schedules,setSchedules]=useState<WorkSchedule[]>([]);const [form,setForm]=useState<ScheduleInput>(initial);const [editing,setEditing]=useState<WorkSchedule|null>(null);const [dayOff,setDayOff]=useState(emptyDay())
   const [loading,setLoading]=useState(true);const [saving,setSaving]=useState(false);const [error,setError]=useState('');const [notice,setNotice]=useState<{kind:'success'|'error';text:string}|null>(null);const [refresh,setRefresh]=useState(0)
@@ -19,7 +21,21 @@ export default function DoctorSchedulesPage(){
   function edit(item:WorkSchedule){setEditing(item);setForm({workDate:item.workDate,shiftStart:item.shiftStart,shiftEnd:item.shiftEnd,slotMinutes:item.slotMinutes})}
   function reset(){setEditing(null);setForm({...initial,workDate:dateValue(new Date(Date.now()+86400000))})}
   async function submit(event:FormEvent<HTMLFormElement>){event.preventDefault();setSaving(true);setNotice(null);try{if(editing)await doctorSelfService.updateSchedule(token,editing.id,form);else await doctorSelfService.createSchedule(token,form);setNotice({kind:'success',text:editing?'Đã cập nhật ca làm việc.':'Đã đăng ký ca làm việc và tạo khung giờ.'});reset();setRefresh(v=>v+1)}catch(reason){setNotice({kind:'error',text:getErrorMessage(reason)})}finally{setSaving(false)}}
-  async function remove(item:WorkSchedule){if(!window.confirm(`Xóa ca ngày ${item.workDate}? Không thể xóa ca đã có lịch hẹn.`))return;try{await doctorSelfService.deleteSchedule(token,item.id);setNotice({kind:'success',text:'Đã xóa ca làm việc.'});setRefresh(v=>v+1)}catch(reason){setNotice({kind:'error',text:getErrorMessage(reason)})}}
+  async function remove(item: WorkSchedule) {
+    if (!await confirm({
+      title: `Xóa ca ngày ${item.workDate}?`,
+      message: 'Không thể xóa ca đã có lịch hẹn.',
+      action: 'Xóa ca',
+      danger: true,
+    })) return
+    try {
+      await doctorSelfService.deleteSchedule(token, item.id)
+      setNotice({ kind: 'success', text: 'Đã xóa ca làm việc.' })
+      setRefresh((value) => value + 1)
+    } catch (reason) {
+      setNotice({ kind: 'error', text: getErrorMessage(reason) })
+    }
+  }
   async function submitDayOff(event:FormEvent<HTMLFormElement>){event.preventDefault();setSaving(true);setNotice(null);try{const result=await doctorSelfService.dayOff(token,dayOff.workDate,dayOff.note);const count=result.data?.affectedAppointments?.length||0;setNotice({kind:'success',text:count?`Đã đăng ký nghỉ. Có ${count} lịch hẹn bị ảnh hưởng; vui lòng liên hệ lễ tân để điều phối.`:'Đã đăng ký ngày nghỉ.'});setDayOff(emptyDay());setRefresh(v=>v+1)}catch(reason){setNotice({kind:'error',text:getErrorMessage(reason)})}finally{setSaving(false)}}
   return <DoctorLayout title="Lịch làm việc" activePage="schedules"><DoctorHeading title="Lịch làm việc" description="Đăng ký ca khám để tạo khung giờ, hoặc báo ngày nghỉ để đóng các khung giờ còn trống."/><ActionToast notice={notice} setNotice={setNotice} />
     <div className="doctor-schedule-grid"><section className="doctor-panel"><div className="doctor-panel-head"><div><h2>{editing?'Sửa ca khám':'Đăng ký ca khám'}</h2><p>Hệ thống tạo slot theo thời lượng đã chọn.</p></div></div><form className="doctor-form doctor-schedule-form" onSubmit={submit}><label>Ngày làm việc<input required min={dateValue(new Date())} type="date" value={form.workDate} onChange={e=>setForm(v=>({...v,workDate:e.target.value}))}/></label><div className="doctor-form-grid"><label>Bắt đầu<input required type="time" value={form.shiftStart} onChange={e=>setForm(v=>({...v,shiftStart:e.target.value}))}/></label><label>Kết thúc<input required type="time" value={form.shiftEnd} onChange={e=>setForm(v=>({...v,shiftEnd:e.target.value}))}/></label></div><label>Thời lượng mỗi lượt<select value={form.slotMinutes} onChange={e=>setForm(v=>({...v,slotMinutes:Number(e.target.value)}))}>{[15,20,30,45,60].map(n=><option key={n} value={n}>{n} phút</option>)}</select></label><div className="doctor-form-actions">{editing&&<button className="doctor-button doctor-button-light" type="button" onClick={reset}>Bỏ sửa</button>}<button className="doctor-button doctor-button-primary" disabled={saving}>{saving?'Đang lưu…':editing?'Lưu thay đổi':'Tạo ca khám'}</button></div></form></section>

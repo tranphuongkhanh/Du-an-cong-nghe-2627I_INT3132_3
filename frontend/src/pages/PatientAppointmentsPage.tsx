@@ -1,3 +1,5 @@
+import { useConfirmation } from '../context/ConfirmationContext'
+import SpecialtySelect from '../components/ui/SpecialtySelect'
 import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import NoticeBox from '../components/ui/NoticeBox'
@@ -15,6 +17,7 @@ const ymd = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1)
 const apiDate = (value: string) => { const [year, month, day] = value.split('-'); return `${day}-${month}-${year}` }
 
 export default function PatientAppointmentsPage() {
+  const { confirm } = useConfirmation()
   const { session } = useAuthSession()
   const token = session?.accessToken || ''
   const [appointments, setAppointments] = useState<Appointment[]>([])
@@ -98,7 +101,12 @@ export default function PatientAppointmentsPage() {
   async function reload() { setRefresh((value) => value + 1) }
 
   async function submitBooking(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault(); setSaving(true); setModalError('')
+    event.preventDefault()
+    if (mode === 'new' && !specialtyId) {
+      setModalError('Vui lòng chọn chuyên khoa.')
+      return
+    }
+    setSaving(true); setModalError('')
     try {
       if (mode === 'reschedule' && selectedAppointment) {
         await patientService.rescheduleAppointment(token, selectedAppointment.id, Number(slotId))
@@ -113,7 +121,12 @@ export default function PatientAppointmentsPage() {
   }
 
   async function cancelAppointment(appointment: Appointment) {
-    if (!window.confirm(`Hủy lịch khám ${appointment.serviceName} lúc ${formatClinicDateTime(appointment.startTime)}?`)) return
+    if (!await confirm({
+      title: 'Hủy lịch khám?',
+      message: `${appointment.serviceName} lúc ${formatClinicDateTime(appointment.startTime)}`,
+      action: 'Hủy lịch',
+      danger: true,
+    })) return
     try { await patientService.cancelAppointment(token, appointment.id, 'Bệnh nhân yêu cầu hủy'); setNotice({ kind: 'success', text: 'Đã hủy lịch khám.' }); reload() }
     catch (reason) { setNotice({ kind: 'error', text: getErrorMessage(reason) }) }
   }
@@ -157,7 +170,7 @@ export default function PatientAppointmentsPage() {
       <form className="patient-form" onSubmit={submitBooking}><div className="patient-form-grid">
         <label>Hồ sơ người khám<select required value={profileId} onChange={(event) => setProfileId(event.target.value)}>{profiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.fullName}</option>)}</select></label>
         {mode === 'new' ? <>
-          <label>Chuyên khoa<select required value={specialtyId} onChange={(event) => { setSpecialtyId(event.target.value); setDoctorId(''); setServiceId('') }}><option value="">Chọn chuyên khoa</option>{specialties.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>
+          <SpecialtySelect options={specialties} value={specialtyId} onChange={(value) => { setSpecialtyId(value); setDoctorId(''); setServiceId('') }} />
           <label>Bác sĩ<select required value={doctorId} onChange={(event) => setDoctorId(event.target.value)}><option value="">Chọn bác sĩ</option>{doctorChoices.map((item) => <option key={item.id} value={item.id}>{item.fullName}{item.specialtyName ? ` · ${item.specialtyName}` : ''}</option>)}</select></label>
           <label>Dịch vụ khám<select required value={serviceId} onChange={(event) => setServiceId(event.target.value)}><option value="">Chọn dịch vụ</option>{serviceChoices.map((item) => <option key={item.id} value={item.id}>{item.name} · {formatVnd(item.price)}</option>)}</select></label>
         </> : <label>Bác sĩ<input readOnly value={selectedAppointment?.doctorName || ''} /></label>}
