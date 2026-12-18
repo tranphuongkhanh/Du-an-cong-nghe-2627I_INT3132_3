@@ -56,7 +56,7 @@ export const patientService = {
   markRead: (token: string, id: number) => post<PatientNotification>(`/me/notifications/${id}/read`, {}, token),
   markAllRead: (token: string) => post<number>('/me/notifications/read-all', {}, token),
   payments: (token: string) => get<Payment[]>('/me/payments', token),
-  createPayment: (token: string, appointmentId: number) => post<{ paymentId: number; appointmentId: number; amount: number; paymentUrl: string; expiresAt: string }>(`/appointments/${appointmentId}/payments`, {}, token),
+  createPayment: (token: string, appointmentId: number) => post<{ paymentId: number; appointmentId: number; amount: number; paymentUrl: string; checkoutFields: Record<string, string>; expiresAt: string }>(`/appointments/${appointmentId}/payments`, {}, token),
   payment: (token: string, id: number) => get<Payment>(`/payments/${id}`, token),
   review: (token: string, appointmentId: number, input: ReviewInput) => post<void>(`/appointments/${appointmentId}/review`, input, token),
 }

@@ -20,6 +20,7 @@ export const ROUTES = {
   RECEPTION_PATIENTS: '/reception/patients',
   PATIENT_HOME: '/patient',
   PATIENT_APPOINTMENTS: '/patient/appointments',
+  PAYMENT_RETURN: '/payment/return',
   PATIENT_PROFILES: '/patient/profiles',
   PATIENT_MEDICAL: '/patient/medical-records',
   PATIENT_NOTIFICATIONS: '/patient/notifications',

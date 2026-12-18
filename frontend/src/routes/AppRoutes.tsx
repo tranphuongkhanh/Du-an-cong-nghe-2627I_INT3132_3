@@ -62,6 +62,7 @@ export default function AppRoutes() {
       return <ReceptionAppointmentsPage />
     }
     if (session.user.role === 'PATIENT') {
+      if (location.pathname === ROUTES.PAYMENT_RETURN) return <Navigate replace to={ROUTES.PATIENT_APPOINTMENTS} />
       if (location.pathname === ROUTES.PATIENT_APPOINTMENTS) return <PatientAppointmentsPage />
       if (location.pathname === ROUTES.PATIENT_PROFILES) return <PatientProfilesPage />
       if (location.pathname === ROUTES.PATIENT_MEDICAL) return <PatientMedicalRecordsPage />

@@ -41,6 +41,7 @@ export default function PatientAppointmentsPage() {
   const [reasonText, setReasonText] = useState('')
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [payingId, setPayingId] = useState<number | null>(null)
   const [error, setError] = useState('')
   const [modalError, setModalError] = useState('')
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null)
@@ -132,11 +133,34 @@ export default function PatientAppointmentsPage() {
   }
 
   async function startPayment(appointment: Appointment) {
+    setPayingId(appointment.id)
+    setNotice(null)
     try {
       const result = await patientService.createPayment(token, appointment.id)
-      if (!result.data?.paymentUrl) throw new Error('Cổng thanh toán chưa trả về liên kết. Vui lòng thử lại sau.')
-      window.location.assign(result.data.paymentUrl)
-    } catch (reason) { setNotice({ kind: 'error', text: getErrorMessage(reason) }) }
+      if (!result.data?.paymentUrl || !result.data.checkoutFields?.signature) {
+        throw new Error('Cổng thanh toán chưa trả về thông tin thanh toán. Vui lòng thử lại sau.')
+      }
+
+      document.getElementById('sepay-checkout-form')?.remove()
+      const form = document.createElement('form')
+      form.id = 'sepay-checkout-form'
+      form.method = 'post'
+      form.action = result.data.paymentUrl
+      form.hidden = true
+      for (const [name, value] of Object.entries(result.data.checkoutFields)) {
+        const input = document.createElement('input')
+        input.type = 'hidden'
+        input.name = name
+        input.value = value
+        form.append(input)
+      }
+      document.body.append(form)
+      form.submit()
+    } catch (reason) {
+      setNotice({ kind: 'error', text: getErrorMessage(reason) })
+    } finally {
+      setPayingId(null)
+    }
   }
 
   async function submitReview(event: FormEvent<HTMLFormElement>) {
@@ -157,7 +181,7 @@ export default function PatientAppointmentsPage() {
         const paid = payments.some((payment) => payment.appointmentId === appointment.id && payment.status === 'PAID')
         const manageable = ['PENDING','CONFIRMED'].includes(appointment.status) && new Date(appointment.startTime).getTime() - Date.now() > 2 * 60 * 60 * 1000
         return <tr key={appointment.id}><td><strong>{formatClinicDateTime(appointment.startTime)}</strong></td><td>{appointment.patientName}</td><td><strong>{appointment.doctorName}</strong><small>{appointment.serviceName}</small></td><td>{formatVnd(appointment.fee)}</td><td><PatientStatus value={appointment.status} />{appointment.status === 'PENDING' && <small>{paid ? 'Đã thanh toán' : 'Chưa thanh toán'}</small>}</td><td><div className="patient-actions">
-          {appointment.status === 'PENDING' && !paid && <button className="patient-soft-button" type="button" onClick={() => startPayment(appointment)}>Thanh toán</button>}
+          {appointment.status === 'PENDING' && !paid && <button className="patient-soft-button" type="button" disabled={payingId !== null} onClick={() => startPayment(appointment)}>{payingId === appointment.id ? 'Đang kết nối…' : 'Thanh toán'}</button>}
           {manageable && <button className="patient-soft-button" type="button" onClick={() => openReschedule(appointment)}>Đổi lịch</button>}
           {manageable && <button className="patient-soft-button patient-danger" type="button" onClick={() => cancelAppointment(appointment)}>Hủy</button>}
           {appointment.status === 'COMPLETED' && <button className="patient-soft-button" type="button" onClick={() => { setReviewAppointment(appointment); setRating('5') }}>Đánh giá</button>}

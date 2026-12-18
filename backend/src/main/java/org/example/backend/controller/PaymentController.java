@@ -24,7 +24,7 @@ public class PaymentController {
 
     @PostMapping("/appointments/{id}/payments")
     @Operation(summary = "Tạo giao dịch thanh toán SePay",
-            description = "Tạo giao dịch online cho lịch PENDING còn hạn giữ chỗ. Số tiền lấy từ phí lịch hẹn; trả paymentUrl đến trang checkout SePay (có thể hiển thị QR theo phương thức đã bật).")
+            description = "Chuẩn bị thanh toán online cho lịch PENDING còn hạn giữ chỗ. Trình duyệt gửi form POST chứa checkoutFields đã ký đến paymentUrl.")
     @PreAuthorize("hasRole('PATIENT')")
     @SecurityRequirement(name = "BearerAuth")
     public ResponseEntity<ApiResponse<PaymentCreateResponse>> create(@AuthenticationPrincipal UserPrincipal principal,

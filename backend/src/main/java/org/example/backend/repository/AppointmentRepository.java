@@ -107,6 +107,10 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long>,
     @Query("SELECT a FROM Appointment a JOIN FETCH a.patientProfile JOIN FETCH a.doctor d JOIN FETCH d.account JOIN FETCH a.service JOIN FETCH a.slot WHERE a.id = :id AND a.patientProfile.account.id = :accountId")
     Optional<Appointment> findOwnedById(@Param("id") Long id, @Param("accountId") Long accountId);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT a FROM Appointment a WHERE a.id = :id AND a.patientProfile.account.id = :accountId")
+    Optional<Appointment> findOwnedByIdForUpdate(@Param("id") Long id, @Param("accountId") Long accountId);
+
     @Query("SELECT a FROM Appointment a JOIN FETCH a.patientProfile JOIN FETCH a.doctor WHERE a.id = :id AND a.patientProfile.account.id = :accountId")
     Optional<Appointment> findOwnedForReview(@Param("id") Long id, @Param("accountId") Long accountId);
 

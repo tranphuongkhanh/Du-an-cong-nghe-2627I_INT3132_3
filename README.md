@@ -214,7 +214,7 @@ Sau khi thanh toán thành công lịch chuyển CONFIRMED. Nếu bật require_
 
 | Method | Đường dẫn | Vai trò | Mô tả |
 | --- | --- | --- | --- |
-| POST | /appointments/{id}/payments | PATIENT | Tạo giao dịch SePay Sandbox; trả paymentId, amount, expiresAt và paymentUrl để chuyển sang checkout SePay (có thể hiển thị QR theo phương thức merchant bật) |
+| POST | /appointments/{id}/payments | PATIENT | Chuẩn bị thanh toán SePay. Trình duyệt gửi form POST chứa `checkoutFields` đã ký tới `paymentUrl`. |
 | GET | /payments/{id} | PATIENT | Trạng thái giao dịch; frontend gọi lại sau khi người dùng quay về từ cổng |
 | GET | /me/payments | PATIENT | Lịch sử thanh toán và hoàn tiền |
 
@@ -330,4 +330,6 @@ Các job chạy nền, không có endpoint:
 ### Cấu hình SePay Sandbox
 
 Thiết lập `SEPAY_CHECKOUT_URL` (mặc định `https://pay-sandbox.sepay.vn/v1/checkout/init`), `SEPAY_MERCHANT_ID`, `SEPAY_SECRET_KEY`, `SEPAY_IPN_SECRET_KEY`, `SEPAY_SUCCESS_URL`, `SEPAY_ERROR_URL`, `SEPAY_CANCEL_URL` và `SEPAY_IPN_URL` qua biến môi trường. Hoàn tiền tự động cần thêm `SEPAY_API_BASE_URL` (mặc định `https://userapi-sandbox.sepay.vn/v2`), `SEPAY_API_TOKEN`, `SEPAY_BANK_ACCOUNT_ID` và tùy chọn `SEPAY_REFUND_POLL_MS` (mặc định 30000). Lấy API token trong SePay Test Mode và ID tài khoản từ API tài khoản ngân hàng SePay. Hệ thống tự gửi các yêu cầu REQUESTED và đối soát PROCESSING. URL IPN và callback phải truy cập công khai từ Internet; dùng tunnel khi phát triển local. Không commit secret vào repository.
+
+Backend cũng đọc file `.env` khi chạy từ thư mục gốc hoặc `backend`. Trong cấu hình IPN của SePay Sandbox, chọn `SECRET_KEY`, nhập URL công khai tới `/payments/ipn/sepay` và đặt `SEPAY_IPN_SECRET_KEY` bằng khóa đã cấu hình ở SePay. Các URL thành công, lỗi và hủy có thể trỏ tới `/payments/callback/sepay/success`, `/payments/callback/sepay/error` và `/payments/callback/sepay/cancel` trên backend công khai. Backend chuyển trình duyệt về frontend qua `APP_FRONTEND_URL` (mặc định `http://localhost:5173`). Khởi động lại backend sau khi cập nhật cấu hình.
 

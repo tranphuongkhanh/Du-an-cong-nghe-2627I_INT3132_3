@@ -2,6 +2,7 @@ package org.example.backend.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.example.backend.config.AppProperties;
 import org.example.backend.dto.response.PaymentCreateResponse;
 import org.example.backend.dto.response.PaymentResponse;
@@ -10,20 +11,20 @@ import org.example.backend.enums.*;
 import org.example.backend.exception.ConflictException;
 import org.example.backend.exception.ResourceNotFoundException;
 import org.example.backend.repository.*;
-import org.springframework.http.MediaType;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.UriComponentsBuilder;
 import java.math.BigDecimal;
+import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.*;
-import java.util.List;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class SepayPaymentService {
     private static final List<String> SIGNED_FIELDS = List.of("order_amount", "merchant", "currency", "operation",
             "order_description", "order_invoice_number", "customer_id", "payment_method", "success_url", "error_url", "cancel_url");
@@ -35,7 +36,7 @@ public class SepayPaymentService {
 
     @Transactional
     public PaymentCreateResponse create(Long accountId, Long appointmentId) {
-        var appointment = appointments.findOwnedById(appointmentId, accountId)
+        var appointment = appointments.findOwnedByIdForUpdate(appointmentId, accountId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lịch hẹn"));
         if (appointment.getStatus() != AppointmentStatus.PENDING || appointment.getHoldExpiresAt() == null
                 || !appointment.getHoldExpiresAt().isAfter(Instant.now()))
@@ -44,46 +45,42 @@ public class SepayPaymentService {
             throw new ConflictException("Số tiền lịch hẹn không hợp lệ để thanh toán online");
         if (payments.existsByAppointmentIdAndStatus(appointmentId, PaymentStatus.PAID))
             throw new ConflictException("Lịch hẹn đã được thanh toán");
-        if (payments.existsByAppointmentIdAndMethodAndStatus(appointmentId, PaymentMethod.ONLINE, PaymentStatus.PENDING))
-            throw new ConflictException("Lịch hẹn đang có giao dịch thanh toán chờ xử lý");
-
         var cfg = properties.getSepay();
-        if (blank(cfg.getMerchantId()) || blank(cfg.getSecretKey()))
-            throw new IllegalStateException("Thiếu cấu hình SEPAY_MERCHANT_ID hoặc SEPAY_SECRET_KEY");
-        String invoice = "APT" + appointmentId + "P" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
-        Payment payment = payments.save(Payment.builder().appointment(appointment).amount(appointment.getFee())
-                .method(PaymentMethod.ONLINE).gateway("SEPAY").status(PaymentStatus.PENDING).txnRef(invoice).build());
-        Map<String,String> fields = new LinkedHashMap<>();
-        fields.put("order_amount", appointment.getFee().toPlainString());
+        if (blank(cfg.getMerchantId()) || blank(cfg.getSecretKey()) || blank(cfg.getIpnSecretKey())
+                || !httpUrl(cfg.getCheckoutUrl(), true) || !httpUrl(cfg.getSuccessUrl(), false)
+                || !httpUrl(cfg.getErrorUrl(), false) || !httpUrl(cfg.getCancelUrl(), false)) {
+            log.warn("SePay checkout disabled: check merchant ID, signing key, IPN key and checkout/return URLs");
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,
+                    "Cổng thanh toán chưa được cấu hình đầy đủ. Vui lòng liên hệ quản trị viên.");
+        }
+
+        Payment payment = payments.findFirstByAppointmentIdAndMethodAndStatusOrderByIdAsc(
+                appointmentId, PaymentMethod.ONLINE, PaymentStatus.PENDING).orElseGet(() -> {
+            String invoice = "APT" + appointmentId + "P" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
+            return payments.save(Payment.builder().appointment(appointment).amount(appointment.getFee())
+                    .method(PaymentMethod.ONLINE).gateway("SEPAY").status(PaymentStatus.PENDING).txnRef(invoice).build());
+        });
+        if (!"SEPAY".equals(payment.getGateway()) || payment.getAmount().compareTo(appointment.getFee()) != 0) {
+            throw new ConflictException("Lịch hẹn đang có giao dịch thanh toán chờ xử lý");
+        }
+
+        String invoice = payment.getTxnRef();
+        Map<String, String> fields = new LinkedHashMap<>();
+        fields.put("order_amount", payment.getAmount().stripTrailingZeros().toPlainString());
         fields.put("merchant", cfg.getMerchantId());
         fields.put("currency", "VND");
         fields.put("operation", "PURCHASE");
-        fields.put("payment_method", "BANK_TRANSFER");
         fields.put("order_description", "Thanh toan lich hen " + appointmentId);
         fields.put("order_invoice_number", invoice);
+        fields.put("payment_method", "BANK_TRANSFER");
         fields.put("success_url", appendParam(cfg.getSuccessUrl(), "txnRef", invoice));
         fields.put("error_url", appendParam(cfg.getErrorUrl(), "txnRef", invoice));
         fields.put("cancel_url", appendParam(cfg.getCancelUrl(), "txnRef", invoice));
         fields.put("signature", sign(fields, cfg.getSecretKey()));
 
-        MultiValueMap<String,String> form = new LinkedMultiValueMap<>();
-        fields.forEach(form::add);
-        try {
-            String encodedForm = form.entrySet().stream().map(e -> java.net.URLEncoder.encode(e.getKey(), StandardCharsets.UTF_8)
-                    + "=" + java.net.URLEncoder.encode(e.getValue().get(0), StandardCharsets.UTF_8)).reduce((a,b) -> a + "&" + b).orElse("");
-            var client = java.net.http.HttpClient.newBuilder().followRedirects(java.net.http.HttpClient.Redirect.NEVER).build();
-            var request = java.net.http.HttpRequest.newBuilder(java.net.URI.create(cfg.getCheckoutUrl()))
-                    .header("Content-Type", MediaType.APPLICATION_FORM_URLENCODED_VALUE)
-                    .POST(java.net.http.HttpRequest.BodyPublishers.ofString(encodedForm, StandardCharsets.UTF_8)).build();
-            var response = client.send(request, java.net.http.HttpResponse.BodyHandlers.discarding());
-            String location = response.headers().firstValue("Location").orElse(null);
-            if (location == null || location.isBlank()) throw new IllegalStateException("SePay không trả về URL checkout");
-            return PaymentCreateResponse.builder().paymentId(payment.getId()).appointmentId(appointmentId)
-                    .amount(payment.getAmount()).paymentUrl(location).expiresAt(appointment.getHoldExpiresAt()).build();
-        } catch (Exception e) {
-            payment.setStatus(PaymentStatus.FAILED);
-            throw new IllegalStateException("Không thể khởi tạo checkout SePay: " + e.getMessage(), e);
-        }
+        return PaymentCreateResponse.builder().paymentId(payment.getId()).appointmentId(appointmentId)
+                .amount(payment.getAmount()).paymentUrl(cfg.getCheckoutUrl()).checkoutFields(fields)
+                .expiresAt(appointment.getHoldExpiresAt()).build();
     }
 
     @Transactional(readOnly = true)
@@ -134,12 +131,11 @@ public class SepayPaymentService {
 
     public String browserReturn(String txnRef, String status) {
         // Redirect parameters are informational only; IPN is the source of truth.
-        String frontend = properties.getSepay().getSuccessUrl();
-        try {
-            var uri = java.net.URI.create(frontend);
-            String base = uri.getScheme() + "://" + uri.getAuthority() + "/payment/return";
-            return UriComponentsBuilder.fromUriString(base).queryParam("txnRef", txnRef).queryParam("status", status).build().encode().toUriString();
-        } catch (Exception e) { return frontend; }
+        return UriComponentsBuilder.fromUriString(properties.getFrontendUrl())
+                .pathSegment("payment", "return")
+                .queryParamIfPresent("txnRef", Optional.ofNullable(txnRef))
+                .queryParam("status", status)
+                .build().encode().toUriString();
     }
 
     private static String sign(Map<String,String> fields, String secret) {
@@ -149,10 +145,23 @@ public class SepayPaymentService {
             return Base64.getEncoder().encodeToString(mac.doFinal(signed.getBytes(StandardCharsets.UTF_8)));
         } catch (Exception e) { throw new IllegalStateException("Không thể ký yêu cầu SePay", e); }
     }
-    private static String appendParam(String url, String key, String value) { return UriComponentsBuilder.fromUriString(url).queryParam(key, value).build().encode().toUriString(); }
+    private static String appendParam(String url, String key, String value) {
+        return UriComponentsBuilder.fromUri(URI.create(url)).replaceQueryParam(key, value).build(true).toUriString();
+    }
     @SuppressWarnings("unchecked") private static Map<String,Object> asMap(Object o) { return o instanceof Map<?,?> ? (Map<String,Object>) o : Map.of(); }
     private static BigDecimal decimal(Object o) { try { return new BigDecimal(String.valueOf(o)); } catch (Exception e) { return BigDecimal.valueOf(-1); } }
     private static String string(Object o) { return o == null ? null : String.valueOf(o); }
     private static boolean blank(String s) { return s == null || s.isBlank(); }
+    private static boolean httpUrl(String value, boolean requireHttps) {
+        if (blank(value)) return false;
+        try {
+            URI uri = URI.create(value);
+            return uri.getHost() != null && uri.getUserInfo() == null
+                    && ("https".equalsIgnoreCase(uri.getScheme())
+                        || (!requireHttps && "http".equalsIgnoreCase(uri.getScheme())));
+        } catch (IllegalArgumentException ex) {
+            return false;
+        }
+    }
     private static boolean constantTimeEquals(String a, String b) { return b != null && java.security.MessageDigest.isEqual(a.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8)); }
 }
