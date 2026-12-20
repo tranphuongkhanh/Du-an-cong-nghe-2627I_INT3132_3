@@ -1,0 +1,67 @@
+.ai-launch, .ai-panel {
+  position: fixed; z-index: 50; bottom: 22px; right: 24px;
+  font: 400 14px/1.55 'Be Vietnam Pro', 'Segoe UI', sans-serif;
+  box-shadow: 0 10px 32px #123f4526, 0 2px 6px #123f4512;
+}
+.ai-launch {
+  display: flex; align-items: center; gap: 9px; padding: 12px 19px;
+  border: 0; border-radius: 28px; background: #174e50; color: #fff; cursor: pointer; font-weight: 600;
+}
+.ai-launch:hover { background: #103f42; }
+.ai-launch svg, .ai-head svg { color: #aef2d7; flex: none; }
+.ai-panel {
+  display: flex; flex-direction: column; width: min(410px, calc(100vw - 32px));
+  height: min(640px, calc(100dvh - 44px)); overflow: hidden;
+  background: #fff; border-radius: 18px; color: #203a39; outline: none;
+}
+.ai-panel button {
+  background: none; color: #13635d; border: 0; padding: 7px; border-radius: 7px;
+  cursor: pointer; line-height: 1.4; font-size: 13px; font-weight: 600;
+}
+.ai-panel button:hover:not(:disabled) { background: #e5f2ed; }
+.ai-panel button:disabled { opacity: .55; cursor: default; }
+.ai-panel :focus-visible, .ai-launch:focus-visible { outline: 3px solid #d6a34a; outline-offset: 1px; }
+.ai-panel h2, .ai-panel h3 { margin: 0; font: 700 17px/1.4 'Manrope','Be Vietnam Pro',sans-serif; }
+.ai-head { display: flex; align-items: center; gap: 9px; background: #17484b; color: #fff; padding: 12px 14px 12px 18px; }
+.ai-head h2 { flex: 1; }
+.ai-head button { color: white; }
+.ai-head button:hover:not(:disabled) { background: #ffffff20; }
+.ai-head .ai-close { font-size: 24px; line-height: 1; }
+.ai-info { color: #345853; background: #e5f2ed; font-size: 12px; padding: 10px 18px; }
+.ai-panel small, .ai-panel time { display: block; color: #526e69; font-size: 12px; }
+.ai-feed { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 18px; overflow-wrap: anywhere; background: #f6faf8; }
+.ai-feed p { margin: 8px 0 14px; white-space: pre-wrap; }
+.ai-welcome { margin: 8px 0 16px; }
+.ai-welcome h3 { font-size: 21px; }
+.ai-welcome label { display: grid; gap: 6px; margin: 16px 0 6px; font-size: 13px; font-weight: 600; }
+.ai-welcome select { max-width: 100%; padding: 10px; border: 1px solid #ccdcd6; border-radius: 8px; background: white; color: #203a39; }
+.ai-feed .ai-message { width: fit-content; max-width: 92%; background: #fff; padding: 10px 13px; border: 1px solid #dfeae5; border-radius: 14px 14px 14px 3px; }
+.ai-feed .ai-user { margin-left: auto; border: 0; background: #174e50; color: white; border-radius: 14px 14px 3px 14px; }
+.ai-row, .ai-option { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ai-row { font-size: 13px; }
+.ai-history .ai-row { border-top: 1px solid #dae6df; padding: 6px 0; }
+.ai-history h3 { margin-bottom: 12px; }
+.ai-history .ai-summary { text-align: left; color: #203a39; flex: 1; min-width: 0; }
+.ai-history time { margin-top: 5px; }
+.ai-recommend { padding: 14px; border: 1px solid #c8dfd6; background: #fff; border-radius: 12px; }
+.ai-recommend h3 { color: #13635d; }
+.ai-option { border-top: 1px solid #e2eae7; padding: 12px 0; }
+.ai-option button, .ai-footer form button, .ai-emergency button { background: #174e50; color: white; padding: 9px; flex: none; }
+.ai-option button:hover:not(:disabled), .ai-footer form button:hover:not(:disabled) { background: #103f42; }
+.ai-emergency, .ai-feed [role=alert] { background: #fff2ec; color: #8c3227; border-radius: 10px; padding: 14px; }
+.ai-emergency button { background: #a23827; }
+.ai-emergency button:hover:not(:disabled) { background: #7b281b; }
+.ai-footer { padding: 6px 14px 12px; border-top: 1px solid #e2eae7; }
+.ai-footer form { display: flex; gap: 8px; padding: 8px; border-radius: 12px; border: 1px solid #bdcec8; align-items: center; margin: 3px 0 8px; }
+.ai-footer textarea { resize: none; padding: 4px; flex: 1; min-width: 0; border: 0; font: inherit; color: inherit; }
+.ai-footer form button { display: grid; border-radius: 50%; }
+.ai-footer > small { text-align: center; }
+.ai-footer .ai-row small { overflow-wrap: anywhere; }
+@media (max-width: 520px) {
+  .ai-launch { bottom: max(12px, env(safe-area-inset-bottom)); right: 12px; padding: 12px; }
+  .ai-launch span { display: none; }
+  .ai-panel { inset: 0; width: 100%; height: 100dvh; border-radius: 0; padding-bottom: env(safe-area-inset-bottom); }
+  .ai-head { gap: 5px; }
+  .ai-panel textarea, .ai-panel select { font-size: 16px; }
+  .ai-option { flex-wrap: wrap; }
+}

@@ -26,6 +26,11 @@ spring:
         format_sql: true
 
 app:
+  ai:
+    api-key: ${GROQ_API_KEY:}
+    model: ${GROQ_MODEL:openai/gpt-oss-20b}
+    timeout-seconds: ${GROQ_TIMEOUT_SECONDS:25}
+    demo-profile-ids: ${AI_DEMO_PROFILE_IDS:}
   clinic:
     code: "${CLINIC_CODE:12345}"
     name: "${CLINIC_NAME:BỆNH VIỆN ĐHQG}"

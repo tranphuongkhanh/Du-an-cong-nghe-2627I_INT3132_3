@@ -1,6 +1,8 @@
 import { useConfirmation } from '../context/ConfirmationContext'
 import SpecialtySelect from '../components/ui/SpecialtySelect'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import type { BookingSuggestion } from '../services/aiChatService'
 import type { FormEvent } from 'react'
 import NoticeBox from '../components/ui/NoticeBox'
 import ActionToast from '../components/ui/ActionToast'
@@ -13,10 +15,17 @@ import { formatClinicDateTime, formatVnd } from '../utils/dates'
 import { getErrorMessage } from '../utils/apiErrors'
 
 type BookingMode = 'new' | 'reschedule'
-const ymd = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+const ymd = (date: Date) => date.toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' })
 const apiDate = (value: string) => { const [year, month, day] = value.split('-'); return `${day}-${month}-${year}` }
 
 export default function PatientAppointmentsPage() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  const consumed = useRef('')
+  const suggestedSlot = useRef<number | undefined>(undefined)
+  const [slotRefresh, setSlotRefresh] = useState(0)
+  const [suggestedDoctor, setSuggestedDoctor] = useState<number>()
+  const [loadingSlots, setLoadingSlots] = useState(false)
   const { confirm } = useConfirmation()
   const { session } = useAuthSession()
   const token = session?.accessToken || ''
@@ -65,34 +74,95 @@ export default function PatientAppointmentsPage() {
   }, [token, refresh])
 
   useEffect(() => {
+    const suggestion: Partial<BookingSuggestion> | undefined = location.state?.aiBooking
+    if (!suggestion || loading || error || consumed.current === location.key) return
+    consumed.current = location.key
+    navigate(location.pathname, { replace: true, state: null })
+    const { specialtyId: spec, doctorId: doctor, profileId: profile, slotId: slot, startTime } = suggestion
+    const valid = specialties.some(item => item.id === spec && item.active)
+    const hasProfile = profiles.some(item => item.id === profile)
+    setMode('new')
+    setSelectedAppointment(null)
+    setProfileId(hasProfile ? String(profile) : '')
+    setSpecialtyId(valid ? String(spec) : '')
+    setDoctorId(valid && doctor ? String(doctor) : '')
+    setSuggestedDoctor(valid ? doctor : undefined)
+    setServiceId('')
+    setSlots([])
+    setSlotId('')
+    setReasonText('')
+    const date = startTime ? new Date(startTime) : new Date()
+    setVisitDate(ymd(date.getTime() > Date.now() ? date : new Date()))
+    suggestedSlot.current = valid ? slot : undefined
+    setSlotRefresh(value => value + 1)
+    setModalError(spec && !valid ? 'Chuyên khoa không còn hoạt động. Vui lòng chọn lại.'
+      : profile && !hasProfile ? 'Hồ sơ không còn khả dụng. Vui lòng chọn người khám.' : '')
+    setBookingOpen(true)
+  }, [location, navigate, loading, error, specialties, profiles])
+
+  useEffect(() => {
     if (!token) return
     let active = true
     patientService.doctors(token, specialtyId ? Number(specialtyId) : undefined)
-      .then((result) => { if (active) setDoctors(result.data?.content || []) })
-      .catch(() => { if (active) setDoctors([]) })
+      .then(async result => {
+        if (!active) return
+        const choices = result.data?.content ?? []
+        setDoctors(choices)
+        if (suggestedDoctor && !choices.some(item => item.id === suggestedDoctor)) {
+          const { data } = await patientService.doctor(token, suggestedDoctor)
+          if (!active) return
+          if (data?.specialtyId !== Number(specialtyId)) throw new Error('Bác sĩ đã thay đổi chuyên khoa.')
+          setDoctors([data, ...choices])
+        }
+      })
+      .catch(() => {
+        if (!active) return
+        if (suggestedDoctor) {
+          setDoctorId('')
+          setModalError('Không tải được bác sĩ gợi ý. Vui lòng chọn lại.')
+        } else setDoctors([])
+      })
     return () => { active = false }
-  }, [token, specialtyId])
+  }, [token, specialtyId, suggestedDoctor])
 
+  // A suggested doctor may be outside the first page of results.
+  const resolvingDoctor = !!suggestedDoctor && Number(doctorId) === suggestedDoctor
+    && !doctors.some(item => item.id === suggestedDoctor && item.specialtyId === Number(specialtyId))
   useEffect(() => {
-    if (!token || !doctorId || !visitDate) { setSlots([]); return }
+    if (!token || !doctorId || !visitDate || resolvingDoctor) {
+      setSlots([]); setLoadingSlots(resolvingDoctor); return
+    }
     let active = true
-    setSlots([]); setSlotId('')
+    setSlots([]); setSlotId(''); setLoadingSlots(true)
     patientService.slots(token, Number(doctorId), apiDate(visitDate), apiDate(visitDate))
-      .then((result) => { if (active) setSlots((result.data || []).filter((slot) => slot.status === 'AVAILABLE')) })
+      .then(result => {
+        if (!active) return
+        const choices = (result.data ?? []).filter(slot => slot.status === 'AVAILABLE')
+        setSlots(choices)
+        const wanted = suggestedSlot.current
+        if (wanted) {
+          suggestedSlot.current = undefined
+          if (choices.some(slot => slot.id === wanted)) setSlotId(String(wanted))
+          else setModalError('Giờ gợi ý đã hết chỗ. Hãy chọn giờ khác hoặc cập nhật lịch trong trợ lý.')
+        }
+      })
       .catch((reason: unknown) => { if (active) setModalError(getErrorMessage(reason)) })
+      .finally(() => { if (active) setLoadingSlots(false) })
     return () => { active = false }
-  }, [token, doctorId, visitDate])
+  }, [token, doctorId, visitDate, slotRefresh, resolvingDoctor])
 
   const visibleAppointments = useMemo(() => appointments.filter((item) => (!statusFilter || item.status === statusFilter) && (!profileFilter || item.profileId === Number(profileFilter))), [appointments, statusFilter, profileFilter])
   const doctorChoices = doctors.filter((doctor) => !specialtyId || doctor.specialtyId === Number(specialtyId))
   const serviceChoices = services.filter((service) => !specialtyId || service.specialtyId === Number(specialtyId))
 
   function openNewBooking() {
+    suggestedSlot.current = undefined; setSuggestedDoctor(undefined)
     setMode('new'); setSelectedAppointment(null); setBookingOpen(true); setModalError('')
     setProfileId(profiles[0] ? String(profiles[0].id) : ''); setSpecialtyId(''); setDoctorId(''); setServiceId(''); setSlotId(''); setReasonText('')
     setVisitDate(ymd(new Date(Date.now() + 86400000)))
   }
   function openReschedule(appointment: Appointment) {
+    suggestedSlot.current = undefined; setSuggestedDoctor(undefined)
     const doctor = doctors.find((item) => item.id === appointment.doctorId)
     setMode('reschedule'); setSelectedAppointment(appointment); setBookingOpen(true); setModalError('')
     setProfileId(String(appointment.profileId)); setSpecialtyId(doctor?.specialtyId ? String(doctor.specialtyId) : '')
@@ -117,7 +187,10 @@ export default function PatientAppointmentsPage() {
         setNotice({ kind: 'success', text: 'Đặt lịch thành công. Vui lòng thanh toán trong thời gian giữ chỗ để xác nhận lịch.' })
       }
       setBookingOpen(false); reload()
-    } catch (reason) { setModalError(getErrorMessage(reason)) }
+    } catch (reason) {
+      setModalError(getErrorMessage(reason))
+      setSlotRefresh(value => value + 1)
+    }
     finally { setSaving(false) }
   }
 
@@ -195,18 +268,18 @@ export default function PatientAppointmentsPage() {
 
     {bookingOpen && <div className="patient-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setBookingOpen(false) }}><section className="patient-modal" role="dialog" aria-modal="true" aria-labelledby="booking-title"><div className="patient-modal-head"><div><h2 id="booking-title">{mode === 'new' ? 'Đặt lịch khám' : 'Đổi khung giờ khám'}</h2><p>{mode === 'new' ? 'Chọn người khám, dịch vụ và thời gian phù hợp.' : `Chọn khung giờ mới cùng bác sĩ ${selectedAppointment?.doctorName}.`}</p></div><button type="button" className="patient-modal-close" onClick={() => setBookingOpen(false)} aria-label="Đóng">×</button></div><NoticeBox notice={modalError ? { kind: 'error', text: modalError } : null} />
       <form className="patient-form" onSubmit={submitBooking}><div className="patient-form-grid">
-        <label>Hồ sơ người khám<select required value={profileId} onChange={(event) => setProfileId(event.target.value)}>{profiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.fullName}</option>)}</select></label>
+        <label>Hồ sơ người khám<select required value={profileId} onChange={(event) => setProfileId(event.target.value)}><option value="">Chọn người khám</option>{profiles.map((profile) => <option key={profile.id} value={profile.id}>{profile.fullName}</option>)}</select></label>
         {mode === 'new' ? <>
-          <SpecialtySelect options={specialties} value={specialtyId} onChange={(value) => { setSpecialtyId(value); setDoctorId(''); setServiceId('') }} />
-          <label>Bác sĩ<select required value={doctorId} onChange={(event) => setDoctorId(event.target.value)}><option value="">Chọn bác sĩ</option>{doctorChoices.map((item) => <option key={item.id} value={item.id}>{item.fullName}{item.specialtyName ? ` · ${item.specialtyName}` : ''}</option>)}</select></label>
+          <SpecialtySelect options={specialties} value={specialtyId} onChange={(value) => { setSpecialtyId(value); setDoctorId(''); setServiceId(''); setSuggestedDoctor(undefined); suggestedSlot.current = undefined }} />
+          <label>Bác sĩ<select required value={doctorId} onChange={(event) => { suggestedSlot.current = undefined; setDoctorId(event.target.value); setModalError('') }}><option value="">Chọn bác sĩ</option>{doctorChoices.map((item) => <option key={item.id} value={item.id}>{item.fullName}{item.specialtyName ? ` · ${item.specialtyName}` : ''}</option>)}</select></label>
           <label>Dịch vụ khám<select required value={serviceId} onChange={(event) => setServiceId(event.target.value)}><option value="">Chọn dịch vụ</option>{serviceChoices.map((item) => <option key={item.id} value={item.id}>{item.name} · {formatVnd(item.price)}</option>)}</select></label>
         </> : <label>Bác sĩ<input readOnly value={selectedAppointment?.doctorName || ''} /></label>}
-        <label>Ngày khám<input required type="date" min={ymd(new Date())} value={visitDate} onChange={(event) => setVisitDate(event.target.value)} /></label>
+        <label>Ngày khám<input required type="date" min={ymd(new Date())} value={visitDate} onChange={(event) => { suggestedSlot.current = undefined; setVisitDate(event.target.value); setModalError('') }} /></label>
       </div>
-      <div className="patient-slot-picker"><span>Khung giờ còn trống</span>{slots.length ? <div className="patient-slot-list">{slots.map((slot) => <label key={slot.id} className={slotId === String(slot.id) ? 'selected' : ''}><input type="radio" name="slotId" required value={slot.id} checked={slotId === String(slot.id)} onChange={(event) => setSlotId(event.target.value)} /><span>{new Date(slot.startTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })} – {new Date(slot.endTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })}</span></label>)}</div> : <div className="patient-slot-empty">{doctorId ? 'Không có khung giờ trống trong ngày đã chọn.' : 'Chọn bác sĩ để xem khung giờ.'}</div>}</div>
+      <div className="patient-slot-picker"><span>Khung giờ còn trống</span>{loadingSlots ? <span>Đang tải giờ khám…</span> : slots.length ? <div className="patient-slot-list">{slots.map((slot) => <label key={slot.id} className={slotId === String(slot.id) ? 'selected' : ''}><input type="radio" name="slotId" required value={slot.id} checked={slotId === String(slot.id)} onChange={(event) => setSlotId(event.target.value)} /><span>{new Date(slot.startTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })} – {new Date(slot.endTime).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', timeZone: 'Asia/Ho_Chi_Minh' })}</span></label>)}</div> : <div className="patient-slot-empty">{doctorId ? 'Không có khung giờ trống trong ngày đã chọn.' : 'Chọn bác sĩ để xem khung giờ.'}</div>}</div>
       {mode === 'new' && <label>Lý do khám<textarea maxLength={2000} rows={3} value={reasonText} onChange={(event) => setReasonText(event.target.value)} placeholder="Mô tả ngắn triệu chứng hoặc nhu cầu khám (không bắt buộc)" /></label>}
       {mode === 'reschedule' && <p className="patient-info-callout">Bạn chỉ có thể đổi sang khung giờ khác của cùng bác sĩ. Yêu cầu đổi lịch cần trước giờ hẹn ít nhất theo quy định của phòng khám.</p>}
-      <div className="patient-modal-actions"><button type="button" className="patient-soft-button" onClick={() => setBookingOpen(false)}>Đóng</button><button className="patient-primary" disabled={saving || !slots.length} type="submit">{saving ? 'Đang lưu…' : mode === 'new' ? 'Xác nhận đặt lịch' : 'Xác nhận đổi lịch'}</button></div></form></section></div>}
+      <div className="patient-modal-actions"><button type="button" className="patient-soft-button" onClick={() => setBookingOpen(false)}>Đóng</button><button className="patient-primary" disabled={saving || loadingSlots || !slots.length || !slotId} type="submit">{saving ? 'Đang lưu…' : mode === 'new' ? 'Xác nhận đặt lịch' : 'Xác nhận đổi lịch'}</button></div></form></section></div>}
 
     {reviewAppointment && <div className="patient-modal-backdrop"><section className="patient-modal patient-review-modal" role="dialog" aria-modal="true" aria-labelledby="review-title"><div className="patient-modal-head"><div><h2 id="review-title">Đánh giá buổi khám</h2><p>{reviewAppointment.doctorName} · {reviewAppointment.serviceName}</p></div><button type="button" className="patient-modal-close" onClick={() => setReviewAppointment(null)} aria-label="Đóng">×</button></div><form className="patient-form" onSubmit={submitReview}><fieldset className="patient-rating"><legend>Mức độ hài lòng</legend>
         <div className="patient-rating-stars">{['Rất tệ', 'Không hài lòng', 'Bình thường', 'Hài lòng', 'Tuyệt vời'].map((label, index) => {

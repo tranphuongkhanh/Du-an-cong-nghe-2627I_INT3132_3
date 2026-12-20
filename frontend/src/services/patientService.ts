@@ -34,6 +34,7 @@ const qs = (values: Record<string, string | number | undefined>) => {
 }
 
 export const patientService = {
+  doctor: (token: string, id: number) => get<Doctor>('/doctors/' + id, token),
   account: (token: string) => get<Record<string, unknown>>('/me', token),
   updateAccount: (token: string, input: { fullName: string; email: string; phone: string }) => patch<Record<string, unknown>>('/me', input, token),
   changePassword: (token: string, input: { oldPassword: string; newPassword: string }) => post<void>('/auth/change-password', input, token),

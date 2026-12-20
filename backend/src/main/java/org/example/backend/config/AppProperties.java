@@ -12,6 +12,16 @@ import java.util.List;
 @Getter
 @Setter
 public class AppProperties {
+    private Ai ai = new Ai();
+
+    @Getter @Setter
+    public static class Ai {
+        private String apiKey = "";
+        private String model = "openai/gpt-oss-20b";
+        private int timeoutSeconds = 25;
+        private List<Long> demoProfileIds = List.of();
+    }
+
 
     private Jwt jwt = new Jwt();
     private Auth auth = new Auth();

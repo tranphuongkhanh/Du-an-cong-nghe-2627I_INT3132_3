@@ -233,7 +233,14 @@ Browser return: `GET /payments/callback/sepay/success`, `/payments/callback/sepa
 | GET | /me/notifications/unread-count | Đăng nhập | Số thông báo chưa đọc |
 | POST | /me/notifications/{id}/read | Đăng nhập | Đánh dấu đã đọc |
 | POST | /me/notifications/read-all | Đăng nhập | Đánh dấu đọc tất cả |
-| POST | /ai/specialty-advice | PATIENT | Body symptoms, tùy chọn age, gender. Trả danh sách chuyên khoa gợi ý kèm lý do, disclaimer và cờ emergencyWarning |
+| POST | /ai/specialty-advice | PATIENT | Gửi symptoms và requestId (UUID). Lượt đầu có thể kèm profileId mẫu. Lượt sau dùng conversationId và version. Trả trạng thái, tin nhắn, khoa, emergencyWarning và giờ trống. |
+| GET | /me/ai/profiles | PATIENT | Liệt kê hồ sơ mẫu thuộc tài khoản và được phép dùng cho AI. |
+| GET | /me/ai/conversations?page=0 | PATIENT | Lịch sử theo tài khoản, 20 cuộc mỗi trang, mới nhất trước. |
+| GET | /me/ai/conversations/{id} | PATIENT | Xem tin nhắn, số lượt hỏi và các lựa chọn còn trống. |
+| GET | /me/ai/conversations/{id}/availability | PATIENT | Cập nhật lịch trống cho khoa đã gợi ý. |
+| DELETE | /me/ai/conversations/{id} | PATIENT | Xóa cuộc trò chuyện của chính mình cùng tin nhắn. Giữ nguyên lịch khám. |
+
+**Trợ lý chọn khoa cho đồ án.** Xem [hướng dẫn cấu hình và kiểm thử chatbot](docs/ai-chatbot-demo.md). Chỉ dùng tình huống giả lập. Đặt `GROQ_API_KEY` ở backend,đăng nhập bằng tài khoản bệnh nhân. Nếu muốn chọn hồ sơ mẫu, khai báo thêm `AI_DEMO_PROFILE_IDS`.
 
 ### 4. Bác sĩ
 
