@@ -10,6 +10,7 @@ export interface Appointment {
   id: number; profileId: number; patientName: string; doctorId: number; doctorName: string; serviceId: number
   serviceName: string; slotId: number; startTime: string; endTime: string; status: string; reason: string | null
   fee: number; queueNumber: number | null; createdAt: string; reviewed: boolean
+  holdExpiresAt?: string | null; paymentTimedOut?: boolean
 }
 export interface Specialty { id: number; name: string; description: string | null; active: boolean }
 export interface Doctor { id: number; fullName: string; specialtyId: number; specialtyName: string; experienceYears: number | null; bio: string | null; avatarUrl: string | null; ratingAvg: number | null; ratingCount: number | null }

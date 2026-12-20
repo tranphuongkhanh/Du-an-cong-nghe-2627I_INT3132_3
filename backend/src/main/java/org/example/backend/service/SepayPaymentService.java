@@ -39,7 +39,7 @@ public class SepayPaymentService {
         var appointment = appointments.findOwnedByIdForUpdate(appointmentId, accountId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lịch hẹn"));
         if (appointment.getStatus() != AppointmentStatus.PENDING || appointment.getHoldExpiresAt() == null
-                || !appointment.getHoldExpiresAt().isAfter(Instant.now()))
+                || appointment.isHoldExpired(Instant.now()))
             throw new ConflictException("Lịch hẹn không còn trong thời hạn thanh toán");
         if (appointment.getFee() == null || appointment.getFee().signum() <= 0)
             throw new ConflictException("Số tiền lịch hẹn không hợp lệ để thanh toán online");
@@ -103,6 +103,10 @@ public class SepayPaymentService {
         Map<String,Object> order = asMap(body.get("order"));
         Map<String,Object> tx = asMap(body.get("transaction"));
         String invoice = string(order.get("order_invoice_number"));
+        Long appointmentId = payments.findAppointmentIdByTxnRef(invoice)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy giao dịch"));
+        var appointment = appointments.findByIdForUpdate(appointmentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lịch hẹn"));
         Payment p = payments.findByTxnRefForUpdate(invoice).orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy giao dịch"));
         if (!"SEPAY".equals(p.getGateway()) || p.getMethod() != PaymentMethod.ONLINE) throw new ConflictException("Giao dịch không thuộc SePay");
         BigDecimal amount = decimal(order.get("order_amount"));
@@ -118,9 +122,8 @@ public class SepayPaymentService {
             p.setStatus(PaymentStatus.FAILED);
             return;
         }
-        var appointment = p.getAppointment();
         if (appointment.getStatus() != AppointmentStatus.PENDING || appointment.getHoldExpiresAt() == null
-                || !appointment.getHoldExpiresAt().isAfter(Instant.now())) {
+                || appointment.isHoldExpired(Instant.now())) {
             p.setStatus(PaymentStatus.FAILED);
             return;
         }

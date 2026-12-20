@@ -110,7 +110,8 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Override
     @Transactional
     public AppointmentResponse cancel(Long accountId, Long appointmentId, CancelAppointmentRequest request) {
-        Appointment appointment = ownedAppointment(accountId, appointmentId);
+        Appointment appointment = appointmentRepository.findOwnedByIdForUpdate(appointmentId, accountId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lịch hẹn với ID: " + appointmentId));
         if (appointment.getStatus() == AppointmentStatus.CANCELLED || appointment.getStatus() == AppointmentStatus.COMPLETED
                 || appointment.getStatus() == AppointmentStatus.NO_SHOW || appointment.getStatus() == AppointmentStatus.IN_PROGRESS
                 || appointment.getStatus() == AppointmentStatus.CHECKED_IN) {
@@ -123,6 +124,7 @@ public class AppointmentServiceImpl implements AppointmentService {
         TimeSlot slot = lockSlot(appointment.getSlot().getId());
         slotAvailability.release(slot);
         appointment.setStatus(AppointmentStatus.CANCELLED);
+        appointment.setHoldExpiresAt(null);
         appointment.setCancelledAt(now);
         appointment.setCancelledBy(accountRepository.getReferenceById(accountId));
         appointment.setCancelReason(request == null ? null : trimToNull(request.getReason()));
@@ -142,11 +144,15 @@ public class AppointmentServiceImpl implements AppointmentService {
     @Override
     @Transactional
     public AppointmentResponse reschedule(Long accountId, Long appointmentId, RescheduleAppointmentRequest request) {
-        Appointment appointment = ownedAppointment(accountId, appointmentId);
+        Appointment appointment = appointmentRepository.findOwnedByIdForUpdate(appointmentId, accountId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lịch hẹn với ID: " + appointmentId));
         if (appointment.getStatus() != AppointmentStatus.PENDING && appointment.getStatus() != AppointmentStatus.CONFIRMED) {
             throw new ConflictException("Chỉ lịch PENDING hoặc CONFIRMED mới được đổi lịch");
         }
         Instant now = Instant.now();
+        if (appointment.isHoldExpired(now)) {
+            throw new ConflictException("Lịch hẹn đã hết hạn giữ chỗ");
+        }
         if (Duration.between(now, appointment.getSlot().getStartTime()).toHours() < configInt("reschedule_deadline_hours", 2)) {
             throw new ConflictException("Đã quá hạn được phép đổi lịch");
         }

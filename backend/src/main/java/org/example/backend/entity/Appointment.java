@@ -15,6 +15,7 @@ import java.time.Instant;
 @AllArgsConstructor
 @Builder
 public class Appointment {
+    public static final String PAYMENT_TIMEOUT = "PAYMENT_TIMEOUT";
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -75,6 +76,10 @@ public class Appointment {
 
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
+
+    public boolean isHoldExpired(Instant now) {
+        return status == AppointmentStatus.PENDING && holdExpiresAt != null && !holdExpiresAt.isAfter(now);
+    }
 
     @PrePersist
     protected void onCreate() {

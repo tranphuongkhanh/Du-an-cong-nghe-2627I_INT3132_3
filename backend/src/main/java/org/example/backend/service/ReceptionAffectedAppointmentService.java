@@ -42,10 +42,13 @@ public class ReceptionAffectedAppointmentService {
 
     @Transactional
     public AppointmentResponse reassign(Long id, ReassignAppointmentRequest request) {
-        var appointment = appointments.findForReceptionForUpdate(id)
+        var appointment = appointments.findByIdForUpdate(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lịch hẹn"));
         if (!AFFECTED.contains(appointment.getStatus())) {
             throw new ConflictException("Chỉ điều phối lịch PENDING hoặc CONFIRMED");
+        }
+        if (appointment.isHoldExpired(java.time.Instant.now())) {
+            throw new ConflictException("Lịch hẹn đã hết hạn giữ chỗ");
         }
         var newDoctor = doctors.findByIdWithDetails(request.getNewDoctorId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bác sĩ mới"));

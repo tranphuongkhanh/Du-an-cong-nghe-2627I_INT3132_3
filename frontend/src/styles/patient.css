@@ -31,6 +31,10 @@
 .patient-table td { padding: 11px 13px; border-bottom: 1px solid #f0f3f1; color: #5f716b; font-size: 12px; vertical-align: middle; }
 .patient-table td strong { color: #425a53; }
 .patient-table td small { display: block; margin-top: 4px; color: #98a49f; font-size: 11px; }
+.patient-table td .patient-hold-deadline { color: #5f716b; }
+.patient-table td .patient-hold-countdown { color: #765313; font-weight: 600; font-variant-numeric: tabular-nums; }
+.patient-table td .patient-hold-expired { color: #93483c; font-weight: 600; }
+.patient-payment-button:disabled { cursor: default; opacity: .55; }
 .patient-panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 18px 13px; }
 .patient-panel-head h2 { margin: 0; color: #2d4441; font: 700 15px 'Manrope','Be Vietnam Pro',sans-serif; }
 .patient-panel-head p { margin: 5px 0 0; color: #95a19d; font-size: 12px; }

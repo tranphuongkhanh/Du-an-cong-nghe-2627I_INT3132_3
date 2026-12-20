@@ -20,12 +20,15 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long>,
 
     boolean existsBySlotScheduleId(Long scheduleId);
 
-    @Query("SELECT a FROM Appointment a JOIN FETCH a.patientProfile JOIN FETCH a.doctor d JOIN FETCH d.account JOIN FETCH a.service JOIN FETCH a.slot WHERE a.id = :id")
-    Optional<Appointment> findForReception(@Param("id") Long id);
+    @Query("SELECT a.id FROM Appointment a WHERE a.status = :status AND a.holdExpiresAt <= :now")
+    List<Long> findExpiredHoldIds(@Param("status") AppointmentStatus status, @Param("now") Instant now);
 
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT a FROM Appointment a WHERE a.id = :id")
+    Optional<Appointment> findByIdForUpdate(@Param("id") Long id);
+
     @Query("SELECT a FROM Appointment a JOIN FETCH a.patientProfile JOIN FETCH a.doctor d JOIN FETCH d.account JOIN FETCH a.service JOIN FETCH a.slot WHERE a.id = :id")
-    Optional<Appointment> findForReceptionForUpdate(@Param("id") Long id);
+    Optional<Appointment> findForReception(@Param("id") Long id);
 
     @Query("""
             SELECT a FROM Appointment a

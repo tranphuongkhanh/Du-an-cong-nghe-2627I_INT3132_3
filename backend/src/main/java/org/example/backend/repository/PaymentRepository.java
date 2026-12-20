@@ -20,7 +20,10 @@ public interface PaymentRepository extends JpaRepository<Payment, Long> {
     List<Payment> findByAppointmentPatientProfileAccountIdOrderByCreatedAtDesc(Long accountId);
     Optional<Payment> findByTxnRef(String txnRef);
 
+    @Query("SELECT p.appointment.id FROM Payment p WHERE p.txnRef = :txnRef")
+    Optional<Long> findAppointmentIdByTxnRef(@Param("txnRef") String txnRef);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
-    @Query("SELECT p FROM Payment p JOIN FETCH p.appointment a JOIN FETCH a.slot WHERE p.txnRef = :txnRef")
+    @Query("SELECT p FROM Payment p WHERE p.txnRef = :txnRef")
     Optional<Payment> findByTxnRefForUpdate(@Param("txnRef") String txnRef);
 }

@@ -4,9 +4,11 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.example.backend.config.AppProperties;
 import org.example.backend.entity.Appointment;
 import org.example.backend.entity.Payment;
+import org.example.backend.entity.TimeSlot;
 import org.example.backend.enums.AppointmentStatus;
 import org.example.backend.enums.PaymentMethod;
 import org.example.backend.enums.PaymentStatus;
+import org.example.backend.enums.TimeSlotStatus;
 import org.example.backend.repository.AppointmentRepository;
 import org.example.backend.repository.PaymentRepository;
 import org.example.backend.repository.TimeSlotRepository;
@@ -17,6 +19,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Map;
 import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -27,8 +30,9 @@ class SepayPaymentServiceTest {
     private final AppProperties properties = new AppProperties();
     private final AppointmentRepository appointments = mock(AppointmentRepository.class);
     private final PaymentRepository payments = mock(PaymentRepository.class);
+    private final TimeSlotRepository slots = mock(TimeSlotRepository.class);
     private final SepayPaymentService service = new SepayPaymentService(
-            properties, appointments, payments, mock(TimeSlotRepository.class), new ObjectMapper());
+            properties, appointments, payments, slots, new ObjectMapper());
     private final Appointment appointment = Appointment.builder().id(1L).status(AppointmentStatus.PENDING)
             .fee(new BigDecimal("200000.00")).holdExpiresAt(Instant.now().plusSeconds(600)).build();
 
@@ -96,5 +100,56 @@ class SepayPaymentServiceTest {
 
         assertEquals("https://clinic.example/payment/return?txnRef=APT1PTEST&status=success",
                 service.browserReturn("APT1PTEST", "success"));
+    }
+
+    @Test
+    void confirmsPaymentUnderTheAppointmentLock() {
+        var slot = TimeSlot.builder().id(4L).status(TimeSlotStatus.HELD).build();
+        appointment.setSlot(slot);
+        var payment = pendingIpnPayment();
+        when(slots.findByIdForUpdate(4L)).thenReturn(Optional.of(slot));
+
+        service.processIpn(capturedPaymentIpn(), "test-ipn-key");
+
+        var ordered = inOrder(appointments, payments, slots);
+        ordered.verify(appointments).findByIdForUpdate(1L);
+        ordered.verify(payments).findByTxnRefForUpdate("APT1PTEST");
+        ordered.verify(slots).findByIdForUpdate(4L);
+        assertEquals(PaymentStatus.PAID, payment.getStatus());
+        assertEquals(AppointmentStatus.CONFIRMED, appointment.getStatus());
+        assertNull(appointment.getHoldExpiresAt());
+        assertEquals(TimeSlotStatus.BOOKED, slot.getStatus());
+    }
+
+    @Test
+    void latePaymentDoesNotBookAReleasedSlot() {
+        var payment = pendingIpnPayment();
+        appointment.setStatus(AppointmentStatus.CANCELLED);
+        appointment.setCancelReason(Appointment.PAYMENT_TIMEOUT);
+
+        service.processIpn(capturedPaymentIpn(), "test-ipn-key");
+
+        assertEquals(AppointmentStatus.CANCELLED, appointment.getStatus());
+        assertEquals(PaymentStatus.FAILED, payment.getStatus());
+        verifyNoInteractions(slots);
+    }
+
+    private Payment pendingIpnPayment() {
+        var payment = Payment.builder().id(3L).appointment(appointment).gateway("SEPAY")
+                .method(PaymentMethod.ONLINE).status(PaymentStatus.PENDING)
+                .txnRef("APT1PTEST").amount(appointment.getFee()).build();
+        when(payments.findAppointmentIdByTxnRef("APT1PTEST")).thenReturn(Optional.of(1L));
+        when(appointments.findByIdForUpdate(1L)).thenReturn(Optional.of(appointment));
+        when(payments.findByTxnRefForUpdate("APT1PTEST")).thenReturn(Optional.of(payment));
+        return payment;
+    }
+
+    private Map<String, Object> capturedPaymentIpn() {
+        return Map.of(
+                "notification_type", "ORDER_PAID",
+                "order", Map.of("order_invoice_number", "APT1PTEST", "order_amount", "200000",
+                        "order_currency", "VND", "order_status", "CAPTURED"),
+                "transaction", Map.of("transaction_amount", "200000", "transaction_currency", "VND",
+                        "transaction_status", "APPROVED", "transaction_id", "txn-test"));
     }
 }

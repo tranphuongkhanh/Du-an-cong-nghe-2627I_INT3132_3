@@ -14,6 +14,7 @@ import org.example.backend.exception.ResourceNotFoundException;
 import org.example.backend.repository.*;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.DayOfWeek;
 import java.time.ZoneId;
@@ -62,6 +63,9 @@ public class DoctorAppointmentService {
         if (appointment.getStatus() != AppointmentStatus.PENDING) {
             throw new ConflictException("Chỉ xác nhận lịch PENDING");
         }
+        if (appointment.isHoldExpired(Instant.now())) {
+            throw new ConflictException("Lịch hẹn đã hết hạn giữ chỗ");
+        }
         appointment.getSlot().setStatus(TimeSlotStatus.BOOKED);
         appointment.setStatus(AppointmentStatus.CONFIRMED);
         appointment.setHoldExpiresAt(null);
@@ -107,7 +111,7 @@ public class DoctorAppointmentService {
     }
 
     private org.example.backend.entity.Appointment assigned(Long accountId, Long id) {
-        return appointments.findAssignedToDoctor(id, accountId)
+        return appointments.findAssignedToDoctorForUpdate(id, accountId)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lịch được phân công"));
     }
 }

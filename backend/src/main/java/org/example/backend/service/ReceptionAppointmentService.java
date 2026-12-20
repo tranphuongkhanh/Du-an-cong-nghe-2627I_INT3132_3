@@ -79,6 +79,7 @@ public class ReceptionAppointmentService {
     public AppointmentResponse confirm(Long id) {
         Appointment appointment = get(id);
         if (appointment.getStatus() != AppointmentStatus.PENDING) throw new ConflictException("Chỉ xác nhận lịch PENDING");
+        if (appointment.isHoldExpired(Instant.now())) throw new ConflictException("Lịch hẹn đã hết hạn giữ chỗ");
         appointment.getSlot().setStatus(TimeSlotStatus.BOOKED);
         appointment.setHoldExpiresAt(null);
         appointment.setStatus(AppointmentStatus.CONFIRMED);
@@ -104,6 +105,7 @@ public class ReceptionAppointmentService {
         Appointment appointment = get(id);
         if (appointment.getStatus() != AppointmentStatus.PENDING && appointment.getStatus() != AppointmentStatus.CONFIRMED)
             throw new ConflictException("Chỉ đổi lịch PENDING hoặc CONFIRMED");
+        if (appointment.isHoldExpired(Instant.now())) throw new ConflictException("Lịch hẹn đã hết hạn giữ chỗ");
         var newSlot = slots.findByIdForUpdate(newSlotId).orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy khung giờ mới"));
         slotAvailability.requireWorkingDay(newSlot);
         if (newSlot.getStatus() != TimeSlotStatus.AVAILABLE || !newSlot.getStartTime().isAfter(Instant.now()))
@@ -118,17 +120,17 @@ public class ReceptionAppointmentService {
 
     @Transactional
     public AppointmentResponse receiveCash(Long receptionistId, Long id) {
-        Appointment appointment = appointments.findForReceptionForUpdate(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lịch hẹn"));
+        Appointment appointment = get(id);
         if (appointment.getStatus() != AppointmentStatus.PENDING
                 && appointment.getStatus() != AppointmentStatus.CONFIRMED) {
             throw new ConflictException("Chỉ ghi nhận tiền mặt cho lịch PENDING hoặc CONFIRMED");
         }
+        Instant paidAt = Instant.now();
+        if (appointment.isHoldExpired(paidAt)) throw new ConflictException("Lịch hẹn đã hết hạn giữ chỗ");
         if (payments.existsByAppointmentIdAndStatus(id, PaymentStatus.PAID)) {
             throw new ConflictException("Lịch hẹn đã được thanh toán");
         }
 
-        Instant paidAt = Instant.now();
         var payment = org.example.backend.entity.Payment.builder()
                 .appointment(appointment)
                 .amount(appointment.getFee())
@@ -147,7 +149,7 @@ public class ReceptionAppointmentService {
     }
 
     private Appointment get(Long id) {
-        return appointments.findForReception(id).orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lịch hẹn"));
+        return appointments.findByIdForUpdate(id).orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy lịch hẹn"));
     }
 
     private int configInt(String key, int fallback) {

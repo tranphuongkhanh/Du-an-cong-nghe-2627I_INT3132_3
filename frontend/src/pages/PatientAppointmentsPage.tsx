@@ -31,6 +31,7 @@ export default function PatientAppointmentsPage() {
   const token = session?.accessToken || ''
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [payments, setPayments] = useState<Payment[]>([])
+  const [now, setNow] = useState(Date.now)
   const [profiles, setProfiles] = useState<PatientProfile[]>([])
   const [specialties, setSpecialties] = useState<Specialty[]>([])
   const [doctors, setDoctors] = useState<Doctor[]>([])
@@ -66,12 +67,61 @@ export default function PatientAppointmentsPage() {
     Promise.all([patientService.appointments(token), patientService.profiles(token), patientService.payments(token), patientService.specialties(token), patientService.services(token)])
       .then(([appt, prof, pay, specs, clinicServices]) => {
         if (!active) return
+        setNow(Date.now())
         setAppointments(appt.data || []); setProfiles(prof.data || []); setPayments(pay.data || [])
         setSpecialties(specs.data || []); setServices(clinicServices.data || [])
       }).catch((reason: unknown) => { if (active) setError(getErrorMessage(reason)) })
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [token, refresh])
+
+  const paidAppointmentIds = useMemo(() => new Set(payments
+    .filter(payment => payment.status === 'PAID')
+    .map(payment => payment.appointmentId)), [payments])
+  const pendingHoldDeadlines = useMemo(() => new Map(appointments
+    .filter(appointment => appointment.status === 'PENDING' && !paidAppointmentIds.has(appointment.id))
+    .map(appointment => [appointment.id, Date.parse(appointment.holdExpiresAt ?? '')] as const)
+    .filter(([, deadline]) => Number.isFinite(deadline))), [appointments, paidAppointmentIds])
+  const hasPendingHolds = pendingHoldDeadlines.size > 0
+  const hasExpiredHolds = Array.from(pendingHoldDeadlines.values()).some(deadline => deadline <= now)
+
+  useEffect(() => {
+    if (!hasPendingHolds) return
+    const tick = () => setNow(Date.now())
+    const timer = window.setInterval(tick, 1000)
+    document.addEventListener('visibilitychange', tick)
+    return () => {
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange', tick)
+    }
+  }, [hasPendingHolds])
+
+  useEffect(() => {
+    if (!token || loading || !hasExpiredHolds) return
+    let active = true
+    let timer: number | undefined
+
+    async function syncExpiredHolds() {
+      try {
+        const [appointmentsResult, paymentsResult] = await Promise.all([
+          patientService.appointments(token), patientService.payments(token),
+        ])
+        if (!active) return
+        setAppointments(appointmentsResult.data || [])
+        setPayments(paymentsResult.data || [])
+      } catch {
+        // Keep the expired state visible and retry when the server is reachable.
+      } finally {
+        if (active) timer = window.setTimeout(syncExpiredHolds, 5000)
+      }
+    }
+
+    void syncExpiredHolds()
+    return () => {
+      active = false
+      window.clearTimeout(timer)
+    }
+  }, [token, refresh, loading, hasExpiredHolds])
 
   useEffect(() => {
     const suggestion: Partial<BookingSuggestion> | undefined = location.state?.aiBooking
@@ -206,12 +256,21 @@ export default function PatientAppointmentsPage() {
   }
 
   async function startPayment(appointment: Appointment) {
+    const deadline = pendingHoldDeadlines.get(appointment.id)
+    if (deadline !== undefined && deadline <= Date.now()) {
+      setNow(Date.now())
+      return
+    }
     setPayingId(appointment.id)
     setNotice(null)
     try {
       const result = await patientService.createPayment(token, appointment.id)
       if (!result.data?.paymentUrl || !result.data.checkoutFields?.signature) {
         throw new Error('Cổng thanh toán chưa trả về thông tin thanh toán. Vui lòng thử lại sau.')
+      }
+      if (Date.parse(result.data.expiresAt) <= Date.now()) {
+        setNow(Date.now())
+        throw new Error('Lịch hẹn đã hết hạn giữ chỗ.')
       }
 
       document.getElementById('sepay-checkout-form')?.remove()
@@ -251,10 +310,20 @@ export default function PatientAppointmentsPage() {
     <NoticeBox notice={error ? { kind: 'error', text: error } : null} />
     <section className="patient-card patient-table-card"><div className="patient-panel-head"><div><h2>Danh sách lịch hẹn</h2><p>{visibleAppointments.length} lịch hẹn</p></div></div>
       {loading ? <PatientEmpty title="Đang tải lịch khám…" /> : visibleAppointments.length ? <div className="patient-table-scroll"><table className="patient-table"><thead><tr><th scope="col" className="table-row-number">STT</th><th>Thời gian</th><th>Người khám</th><th>Bác sĩ & dịch vụ</th><th>Chi phí</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>{visibleAppointments.slice().sort((a,b) => b.startTime.localeCompare(a.startTime)).map((appointment, rowIndex) => {
-        const paid = payments.some((payment) => payment.appointmentId === appointment.id && payment.status === 'PAID')
-        const manageable = ['PENDING','CONFIRMED'].includes(appointment.status) && new Date(appointment.startTime).getTime() - Date.now() > 2 * 60 * 60 * 1000
-        return <tr key={appointment.id}><td className="table-row-number">{rowIndex + 1}</td><td><strong>{formatClinicDateTime(appointment.startTime)}</strong><small>Mã lịch khám #{appointment.id}</small></td><td>{appointment.patientName}</td><td><strong>{appointment.doctorName}</strong><small>{appointment.serviceName}</small></td><td>{formatVnd(appointment.fee)}</td><td><PatientStatus value={appointment.status} />{appointment.status === 'PENDING' && <small>{paid ? 'Đã thanh toán' : 'Chưa thanh toán'}</small>}</td><td><div className="patient-actions">
-          {appointment.status === 'PENDING' && !paid && <button className="patient-soft-button" type="button" disabled={payingId !== null} onClick={() => startPayment(appointment)}>{payingId === appointment.id ? 'Đang kết nối…' : 'Thanh toán'}</button>}
+        const paid = paidAppointmentIds.has(appointment.id)
+        const deadline = pendingHoldDeadlines.get(appointment.id)
+        const secondsLeft = deadline === undefined ? undefined : Math.max(0, Math.ceil((deadline - now) / 1000))
+        const holdExpired = secondsLeft === 0
+        const manageable = !holdExpired && ['PENDING','CONFIRMED'].includes(appointment.status) && new Date(appointment.startTime).getTime() - Date.now() > 2 * 60 * 60 * 1000
+        return <tr key={appointment.id}><td className="table-row-number">{rowIndex + 1}</td><td><strong>{formatClinicDateTime(appointment.startTime)}</strong><small>Mã lịch khám #{appointment.id}</small></td><td>{appointment.patientName}</td><td><strong>{appointment.doctorName}</strong><small>{appointment.serviceName}</small></td><td>{formatVnd(appointment.fee)}</td><td>
+          <PatientStatus value={appointment.status} />
+          {(holdExpired || appointment.paymentTimedOut) ? <small className="patient-hold-expired">Hết hạn giữ chỗ</small>
+            : secondsLeft !== undefined && appointment.holdExpiresAt ? <>
+              <small className="patient-hold-deadline">Thanh toán trước <time dateTime={appointment.holdExpiresAt}>{formatClinicDateTime(appointment.holdExpiresAt)}</time></small>
+              <small className="patient-hold-countdown" role="timer">Còn {Math.floor(secondsLeft / 60)}:{String(secondsLeft % 60).padStart(2, '0')}</small>
+            </> : appointment.status === 'PENDING' && <small>{paid ? 'Đã thanh toán' : 'Chưa thanh toán'}</small>}
+        </td><td><div className="patient-actions">
+          {appointment.status === 'PENDING' && !paid && <button className="patient-soft-button patient-payment-button" type="button" disabled={payingId !== null || holdExpired} onClick={() => startPayment(appointment)}>{!holdExpired && payingId === appointment.id ? 'Đang kết nối…' : 'Thanh toán'}</button>}
           {manageable && <button className="patient-soft-button" type="button" onClick={() => openReschedule(appointment)}>Đổi lịch</button>}
           {manageable && <button className="patient-soft-button patient-danger" type="button" onClick={() => cancelAppointment(appointment)}>Hủy</button>}
           {appointment.status === 'COMPLETED' && <span className="patient-review-action" title={appointment.reviewed ? 'Đã đánh giá' : undefined} tabIndex={appointment.reviewed ? 0 : undefined}>

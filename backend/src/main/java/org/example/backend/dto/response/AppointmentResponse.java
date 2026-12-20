@@ -25,6 +25,8 @@ public class AppointmentResponse {
     private BigDecimal fee;
     private Integer queueNumber;
     private Instant createdAt;
+    private Instant holdExpiresAt;
+    private boolean paymentTimedOut;
     private boolean reviewed;
 
     public static AppointmentResponse fromEntity(Appointment a) {
@@ -33,6 +35,9 @@ public class AppointmentResponse {
                 .doctorName(a.getDoctor().getAccount().getFullName()).serviceId(a.getService().getId())
                 .serviceName(a.getService().getName()).slotId(a.getSlot().getId())
                 .startTime(a.getSlot().getStartTime()).endTime(a.getSlot().getEndTime())
-                .status(a.getStatus()).reason(a.getReason()).fee(a.getFee()).queueNumber(a.getQueueNumber()).createdAt(a.getCreatedAt()).build();
+                .status(a.getStatus()).reason(a.getReason()).fee(a.getFee()).queueNumber(a.getQueueNumber()).createdAt(a.getCreatedAt())
+                .holdExpiresAt(a.getStatus() == AppointmentStatus.PENDING ? a.getHoldExpiresAt() : null)
+                .paymentTimedOut(a.getStatus() == AppointmentStatus.CANCELLED && Appointment.PAYMENT_TIMEOUT.equals(a.getCancelReason()))
+                .build();
     }
 }
