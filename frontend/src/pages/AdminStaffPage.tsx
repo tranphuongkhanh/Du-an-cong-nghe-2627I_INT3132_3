@@ -117,13 +117,13 @@ export default function AdminStaffPage() {
         ) : staff.length ? (
           <div className="team-table-scroll">
             <table className="team-table">
-              <thead><tr><th>NHÂN VIÊN</th><th>VAI TRÒ</th><th>LIÊN HỆ</th><th>TRẠNG THÁI</th><th>NGÀY TẠO</th><th>THAO TÁC</th></tr></thead>
+              <thead><tr><th scope="col" className="table-row-number">STT</th><th>NHÂN VIÊN</th><th>VAI TRÒ</th><th>LIÊN HỆ</th><th>TRẠNG THÁI</th><th>NGÀY TẠO</th><th>THAO TÁC</th></tr></thead>
               <tbody>
-                {staff.map((account) => {
+                {staff.map((account, rowIndex) => {
                   const active = account.status === 'ACTIVE'
                   return (
                     <tr key={account.id}>
-                      <td><div className="team-person"><span className="team-avatar team-avatar-staff">{account.fullName.trim().charAt(0).toLocaleUpperCase('vi')}</span><span><strong>{account.fullName}</strong><small>{account.email}</small></span></div></td>
+                      <td className="table-row-number">{rowIndex + 1}</td><td><div className="team-person"><span className="team-avatar team-avatar-staff">{account.fullName.trim().charAt(0).toLocaleUpperCase('vi')}</span><span><strong>{account.fullName}</strong><small>{account.email}</small></span></div></td>
                       <td><span className="team-role">Lễ tân</span><small className="team-secondary">Tiếp đón & hỗ trợ bệnh nhân</small></td>
                       <td>{account.phone || '—'}</td>
                       <td><span className={`team-status ${active ? 'is-active' : 'is-inactive'}`}><i />{active ? 'Đang hoạt động' : account.status === 'PENDING_VERIFY' ? 'Chờ xác thực' : 'Đã khóa'}</span></td>

@@ -23,10 +23,22 @@ import java.util.List;
 @RequiredArgsConstructor
 public class DoctorAppointmentService {
     private static final ZoneId CLINIC_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    private final TimeSlotAvailability slotAvailability;
     private final AppointmentRepository appointments;
     private final DoctorRepository doctors;
     private final PaymentRepository payments;
     private final RefundRepository refunds;
+
+    @Transactional(readOnly = true)
+    public List<AppointmentResponse> listRange(Long accountId, LocalDate fromDate, LocalDate toDate, AppointmentStatus status) {
+        if (fromDate == null || toDate == null || toDate.isBefore(fromDate)) {
+            throw new BadRequestException("Vui lòng chọn khoảng ngày hợp lệ");
+        }
+        var from = fromDate.atStartOfDay(CLINIC_ZONE).toInstant();
+        var to = toDate.plusDays(1).atStartOfDay(CLINIC_ZONE).toInstant();
+        return appointments.findDoctorAppointments(accountId, from, to, status)
+                .stream().map(AppointmentResponse::fromEntity).toList();
+    }
 
     @Transactional(readOnly = true)
     public List<AppointmentResponse> list(Long accountId, LocalDate date, String view, AppointmentStatus status) {
@@ -65,7 +77,7 @@ public class DoctorAppointmentService {
         String reason = request == null || request.getReason() == null || request.getReason().isBlank()
                 ? "Bác sĩ từ chối lịch hẹn"
                 : request.getReason().trim();
-        appointment.getSlot().setStatus(TimeSlotStatus.AVAILABLE);
+        slotAvailability.release(appointment.getSlot());
         appointment.setStatus(AppointmentStatus.CANCELLED);
         appointment.setCancelledAt(java.time.Instant.now());
         appointment.setCancelledBy(doctors.findByAccountIdWithDetails(accountId)

@@ -11,11 +11,15 @@ export interface DoctorProfile {
   ratingAvg: number | null; ratingCount: number | null; active: boolean
 }
 export interface DoctorSpecialty { id: number; name: string; active: boolean }
+export interface DoctorReview {
+  id: number; appointmentId: number; patientName: string | null
+  rating: number; comment: string | null; createdAt: string
+}
 export interface WorkSchedule { id: number; workDate: string; shiftStart: string; shiftEnd: string; slotMinutes: number; dayOff: boolean; note: string | null }
 export interface DoctorMedicalRecord {
   id: number; appointmentId: number; patientProfileId: number; patientName: string; symptoms: string | null
-  diagnosis: string | null; advice: string | null; followUpDate: string | null; createdAt: string
-  prescriptions: Array<{ drugName: string; dosage: string | null; duration: string | null; instruction: string | null }>
+  weightKg: number | null; prescriptionCode: string | null; diagnosis: string | null; advice: string | null; followUpDate: string | null; createdAt: string
+  prescriptions: Array<{ drugName: string; dosage: string | null; quantity: number | null; unit: string | null; duration: string | null; instruction: string | null }>
   attachments: Array<{ id: number; fileName: string; fileType: string; fileSize: number }>
 }
 export interface DoctorPatientProfile {
@@ -24,8 +28,8 @@ export interface DoctorPatientProfile {
 }
 export interface ScheduleInput { workDate: string; shiftStart: string; shiftEnd: string; slotMinutes: number }
 export interface MedicalInput {
-  symptoms: string; diagnosis: string; advice: string; followUpDate: string | null
-  prescriptions: Array<{ drugName: string; dosage: string; duration: string; instruction: string }>
+  weightKg: number | null; prescriptionType: string; symptoms: string; diagnosis: string; advice: string; followUpDate: string | null
+  prescriptions: Array<{ drugName: string; dosage: string; quantity: number | null; unit: string | null; duration?: string; instruction?: string }>
 }
 
 const qs = (values: Record<string, string | number | undefined>) => {
@@ -35,7 +39,9 @@ const qs = (values: Record<string, string | number | undefined>) => {
 }
 
 export const doctorSelfService = {
+  reviews: (token: string, page: number) => get<{ content: DoctorReview[]; totalElements: number; totalPages: number }>(`/doctor/reviews?page=${page}&size=10&sort=createdAt,desc&sort=id,desc`, token),
   appointments: (token: string, date: string, view: 'day' | 'week' = 'day', status?: string) => get<DoctorAppointment[]>(`/doctor/appointments?${qs({ date, view, status })}`, token),
+  appointmentsRange: (token: string, from: string, to: string, status?: string) => get<DoctorAppointment[]>(`/doctor/appointments?${qs({ from, to, status })}`, token),
   confirm: (token: string, id: number) => post<DoctorAppointment>(`/doctor/appointments/${id}/confirm`, {}, token),
   reject: (token: string, id: number, reason: string) => post<DoctorAppointment>(`/doctor/appointments/${id}/reject`, { reason }, token),
   noShow: (token: string, id: number) => post<DoctorAppointment>(`/doctor/appointments/${id}/no-show`, {}, token),
@@ -61,6 +67,6 @@ export const doctorSelfService = {
     })
     const result = await response.json()
     if (!response.ok || !result.success) throw new Error(result.message || 'Không tải được tệp đính kèm.')
-    return result.data as { id: number; fileName: string }
+    return result.data as DoctorMedicalRecord['attachments'][number]
   },
 }

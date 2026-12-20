@@ -12,6 +12,7 @@ import org.example.backend.exception.ConflictException;
 import org.example.backend.exception.ResourceNotFoundException;
 import org.example.backend.repository.*;
 import org.example.backend.service.AppointmentService;
+import org.example.backend.service.TimeSlotAvailability;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import jakarta.persistence.criteria.JoinType;
@@ -28,6 +29,7 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class AppointmentServiceImpl implements AppointmentService {
+    private final TimeSlotAvailability slotAvailability;
     private final AppointmentRepository appointmentRepository;
     private final PatientProfileRepository profileRepository;
     private final TimeSlotRepository slotRepository;
@@ -36,6 +38,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     private final PaymentRepository paymentRepository;
     private final RefundRepository refundRepository;
     private final SystemConfigRepository configRepository;
+    private final ReviewRepository reviewRepository;
 
     @Override
     @Transactional
@@ -92,8 +95,10 @@ public class AppointmentServiceImpl implements AppointmentService {
             query.orderBy(builder.desc(root.get("slot").get("startTime")));
             return builder.and(predicates.toArray(Predicate[]::new));
         };
+        var reviewedIds = reviewRepository.findReviewedAppointmentIds(accountId);
         return appointmentRepository.findAll(specification).stream()
-                .map(AppointmentResponse::fromEntity).toList();
+                .map(appointment -> AppointmentResponse.fromEntity(appointment).toBuilder()
+                        .reviewed(reviewedIds.contains(appointment.getId())).build()).toList();
     }
 
     @Override
@@ -116,7 +121,7 @@ public class AppointmentServiceImpl implements AppointmentService {
             throw new ConflictException("Đã quá hạn được phép hủy lịch");
         }
         TimeSlot slot = lockSlot(appointment.getSlot().getId());
-        slot.setStatus(TimeSlotStatus.AVAILABLE);
+        slotAvailability.release(slot);
         appointment.setStatus(AppointmentStatus.CANCELLED);
         appointment.setCancelledAt(now);
         appointment.setCancelledBy(accountRepository.getReferenceById(accountId));
@@ -152,7 +157,7 @@ public class AppointmentServiceImpl implements AppointmentService {
             throw new BadRequestException("Chỉ có thể đổi sang khung giờ khác của cùng bác sĩ");
         }
         TimeSlot oldSlot = lockSlot(appointment.getSlot().getId());
-        oldSlot.setStatus(TimeSlotStatus.AVAILABLE);
+        slotAvailability.release(oldSlot);
         newSlot.setStatus(appointment.getStatus() == AppointmentStatus.CONFIRMED
                 ? TimeSlotStatus.BOOKED : TimeSlotStatus.HELD);
         appointment.setSlot(newSlot);
@@ -171,6 +176,7 @@ public class AppointmentServiceImpl implements AppointmentService {
     }
 
     private void validateAvailableSlot(TimeSlot slot) {
+        slotAvailability.requireWorkingDay(slot);
         if (slot.getStatus() != TimeSlotStatus.AVAILABLE) throw new ConflictException("Khung giờ này không còn trống");
         if (!Boolean.TRUE.equals(slot.getDoctor().getActive())) throw new ConflictException("Bác sĩ hiện không nhận lịch");
         if (!slot.getStartTime().isAfter(Instant.now())) throw new BadRequestException("Không thể đặt lịch trong quá khứ");

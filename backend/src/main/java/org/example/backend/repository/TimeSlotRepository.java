@@ -27,6 +27,8 @@ public interface TimeSlotRepository extends JpaRepository<TimeSlot, Long> {
     @Query("SELECT t FROM TimeSlot t JOIN FETCH t.doctor d JOIN FETCH d.account JOIN FETCH d.specialty " +
            "WHERE d.id = :doctorId " +
            "AND t.status = :status " +
+           "AND NOT EXISTS (SELECT w.id FROM WorkSchedule w WHERE w.doctor.id = d.id " +
+           "AND w.workDate = t.schedule.workDate AND w.isDayOff = true) " +
            "AND t.startTime > :now " +
            "AND t.startTime >= :fromTime " +
            "AND t.startTime <= :toTime " +
@@ -38,5 +40,10 @@ public interface TimeSlotRepository extends JpaRepository<TimeSlot, Long> {
             @Param("fromTime") Instant fromTime,
             @Param("toTime") Instant toTime
     );
+
+    @Query("SELECT COUNT(w) > 0 FROM WorkSchedule w WHERE w.isDayOff = true " +
+           "AND w.doctor.id = (SELECT t.doctor.id FROM TimeSlot t WHERE t.id = :slotId) " +
+           "AND w.workDate = (SELECT t.schedule.workDate FROM TimeSlot t WHERE t.id = :slotId)")
+    boolean isOnDayOff(@Param("slotId") Long slotId);
 }
 

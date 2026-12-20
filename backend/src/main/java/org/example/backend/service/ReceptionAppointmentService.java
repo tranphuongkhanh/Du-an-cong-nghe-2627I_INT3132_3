@@ -23,6 +23,7 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ReceptionAppointmentService {
     private static final ZoneId CLINIC_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
+    private final TimeSlotAvailability slotAvailability;
     private final AppointmentRepository appointments;
     private final PatientProfileRepository profiles;
     private final TimeSlotRepository slots;
@@ -59,6 +60,7 @@ public class ReceptionAppointmentService {
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy dịch vụ đang hoạt động"));
         var slot = slots.findByIdForUpdate(request.getSlotId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy khung giờ"));
+        slotAvailability.requireWorkingDay(slot);
         if (slot.getStatus() != TimeSlotStatus.AVAILABLE || !slot.getStartTime().isAfter(Instant.now())) {
             throw new ConflictException("Khung giờ này không còn trống");
         }
@@ -88,7 +90,7 @@ public class ReceptionAppointmentService {
         Appointment appointment = get(id);
         if (appointment.getStatus() != AppointmentStatus.PENDING && appointment.getStatus() != AppointmentStatus.CONFIRMED)
             throw new ConflictException("Không thể hủy lịch ở trạng thái hiện tại");
-        slots.findByIdForUpdate(appointment.getSlot().getId()).orElseThrow().setStatus(TimeSlotStatus.AVAILABLE);
+        slotAvailability.release(slots.findByIdForUpdate(appointment.getSlot().getId()).orElseThrow());
         appointment.setStatus(AppointmentStatus.CANCELLED);
         appointment.setCancelledAt(Instant.now());
         appointment.setCancelReason(reason);
@@ -103,11 +105,12 @@ public class ReceptionAppointmentService {
         if (appointment.getStatus() != AppointmentStatus.PENDING && appointment.getStatus() != AppointmentStatus.CONFIRMED)
             throw new ConflictException("Chỉ đổi lịch PENDING hoặc CONFIRMED");
         var newSlot = slots.findByIdForUpdate(newSlotId).orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy khung giờ mới"));
+        slotAvailability.requireWorkingDay(newSlot);
         if (newSlot.getStatus() != TimeSlotStatus.AVAILABLE || !newSlot.getStartTime().isAfter(Instant.now()))
             throw new ConflictException("Khung giờ mới không còn trống");
         if (!newSlot.getDoctor().getId().equals(appointment.getDoctor().getId()))
             throw new ConflictException("Đổi lịch phải cùng bác sĩ; dùng chức năng phân công để đổi bác sĩ");
-        slots.findByIdForUpdate(appointment.getSlot().getId()).orElseThrow().setStatus(TimeSlotStatus.AVAILABLE);
+        slotAvailability.release(slots.findByIdForUpdate(appointment.getSlot().getId()).orElseThrow());
         newSlot.setStatus(appointment.getStatus() == AppointmentStatus.CONFIRMED ? TimeSlotStatus.BOOKED : TimeSlotStatus.HELD);
         appointment.setSlot(newSlot);
         return AppointmentResponse.fromEntity(appointment);

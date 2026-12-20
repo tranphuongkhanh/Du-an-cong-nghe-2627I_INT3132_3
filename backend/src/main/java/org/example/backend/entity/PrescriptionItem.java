@@ -26,6 +26,12 @@ public class PrescriptionItem {
     @Column(name = "dosage", length = 100)
     private String dosage;
 
+    @Column(name = "quantity")
+    private Integer quantity;
+
+    @Column(name = "unit", length = 50)
+    private String unit;
+
     @Column(name = "duration", length = 100)
     private String duration;
 

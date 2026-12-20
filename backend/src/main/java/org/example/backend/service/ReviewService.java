@@ -29,6 +29,8 @@ public class ReviewService {
         if (appointment.getStatus() != AppointmentStatus.COMPLETED) {
             throw new ConflictException("Chỉ có thể đánh giá sau khi lịch khám hoàn tất");
         }
+        var doctor = doctorRepository.findByIdForUpdate(appointment.getDoctor().getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bác sĩ"));
         if (reviewRepository.existsByAppointmentId(appointmentId)) {
             throw new ConflictException("Lịch hẹn này đã được đánh giá");
         }
@@ -43,7 +45,11 @@ public class ReviewService {
                 .comment(comment)
                 .build();
 
-        return ReviewResponse.fromEntity(reviewRepository.save(review));
+        var saved = reviewRepository.saveAndFlush(review);
+        doctor.setRatingCount(Math.toIntExact(reviewRepository.countByDoctorId(doctor.getId())));
+        doctor.setRatingAvg(java.math.BigDecimal.valueOf(reviewRepository.averageRating(doctor.getId()))
+                .setScale(1, java.math.RoundingMode.HALF_UP));
+        return ReviewResponse.fromEntity(saved);
     }
 
     @Transactional(readOnly = true)

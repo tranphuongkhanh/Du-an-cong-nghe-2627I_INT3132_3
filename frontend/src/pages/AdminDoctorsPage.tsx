@@ -224,13 +224,13 @@ export default function AdminDoctorsPage() {
         ) : doctors.length ? (
           <div className="team-table-scroll">
             <table className="team-table team-doctor-table">
-              <thead><tr><th>BÁC SĨ</th><th>CHUYÊN KHOA</th><th>SỐ ĐIỆN THOẠI</th><th>KINH NGHIỆM & ĐÁNH GIÁ</th><th>HỒ SƠ</th><th>TÀI KHOẢN</th><th>THAO TÁC</th></tr></thead>
+              <thead><tr><th scope="col" className="table-row-number">STT</th><th>BÁC SĨ</th><th>CHUYÊN KHOA</th><th>SỐ ĐIỆN THOẠI</th><th>KINH NGHIỆM & ĐÁNH GIÁ</th><th>HỒ SƠ</th><th>TÀI KHOẢN</th><th>THAO TÁC</th></tr></thead>
               <tbody>
-                {doctors.map((doctor) => {
+                {doctors.map((doctor, rowIndex) => {
                   const account = doctorAccounts.find((item) => item.id === doctor.accountId)
                   return (
                   <tr key={doctor.id} className="team-clickable-row" tabIndex={0} aria-label={`Xem chi tiết bác sĩ ${doctor.fullName}`} onClick={() => setDetailDoctor(doctor)} onKeyDown={(event) => { if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); setDetailDoctor(doctor) } }}>
-                    <td><div className="team-person"><span className="team-avatar">{doctor.fullName.trim().charAt(0).toLocaleUpperCase('vi')}</span><span><strong>{doctor.fullName}</strong><small>{doctor.email}</small></span></div></td>
+                    <td className="table-row-number">{page * pageSize + rowIndex + 1}</td><td><div className="team-person"><span className="team-avatar">{doctor.fullName.trim().charAt(0).toLocaleUpperCase('vi')}</span><span><strong>{doctor.fullName}</strong><small>{doctor.email}</small></span></div></td>
                     <td><span className="team-role">{doctor.specialtyName}</span></td>
                     <td>{doctor.phone || '—'}</td>
                     <td><span className="team-role">{doctor.experienceYears ?? 0} năm</span><small className="team-secondary">★ {doctor.ratingAvg?.toFixed(1) || 'Chưa có'} · {doctor.ratingCount || 0} lượt đánh giá</small></td>

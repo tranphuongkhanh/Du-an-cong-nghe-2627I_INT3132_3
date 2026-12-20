@@ -53,7 +53,6 @@ export default function AdminSidebar({ fullName, email, activePage }: { fullName
         <div className="admin-nav-group">
           <span className="admin-nav-heading">QUẢN LÝ</span>
           {managementItems.map((item) => <RouteNavItem key={item.page} {...item} active={activePage === item.page} />)}
-          <Link className="admin-nav-item" to={ROUTES.ADMIN_DASHBOARD + '#revenue'}><NavIcon name="activity" /><span>Doanh thu</span></Link>
         </div>
         <div className="admin-nav-group">
           <span className="admin-nav-heading">HỆ THỐNG</span>

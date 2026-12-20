@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.Instant;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Entity
@@ -39,6 +40,12 @@ public class MedicalRecord {
 
     @Column(name = "advice", columnDefinition = "TEXT")
     private String advice;
+
+    @Column(name = "weight_kg", precision = 6, scale = 3)
+    private BigDecimal weightKg;
+
+    @Column(name = "prescription_code", length = 14, unique = true)
+    private String prescriptionCode;
 
     @Column(name = "follow_up_date")
     private LocalDate followUpDate;

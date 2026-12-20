@@ -18,6 +18,7 @@ import java.util.List;
 public class ReceptionAffectedAppointmentService {
     private static final List<AppointmentStatus> AFFECTED = List.of(
             AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED);
+    private final TimeSlotAvailability slotAvailability;
     private final AppointmentRepository appointments;
     private final WorkScheduleRepository schedules;
     private final DoctorRepository doctors;
@@ -53,6 +54,7 @@ public class ReceptionAffectedAppointmentService {
         if (!newSlot.getDoctor().getId().equals(newDoctor.getId())) {
             throw new ConflictException("Khung giờ mới không thuộc bác sĩ được chọn");
         }
+        slotAvailability.requireWorkingDay(newSlot);
         if (!Boolean.TRUE.equals(newDoctor.getActive()) || newSlot.getStatus() != TimeSlotStatus.AVAILABLE
                 || !newSlot.getStartTime().isAfter(java.time.Instant.now())) {
             throw new ConflictException("Bác sĩ hoặc khung giờ mới không khả dụng");
@@ -63,7 +65,7 @@ public class ReceptionAffectedAppointmentService {
 
         var oldSlot = slots.findByIdForUpdate(appointment.getSlot().getId())
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy khung giờ hiện tại"));
-        oldSlot.setStatus(TimeSlotStatus.AVAILABLE);
+        slotAvailability.release(oldSlot);
         newSlot.setStatus(appointment.getStatus() == AppointmentStatus.CONFIRMED
                 ? TimeSlotStatus.BOOKED : TimeSlotStatus.HELD);
         appointment.setDoctor(newDoctor);

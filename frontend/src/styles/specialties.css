@@ -32,7 +32,7 @@
 .specialty-table td { padding: 13px 20px; border-bottom: 1px solid #f0f3f1; color: #73817c; font-size: 14px; white-space: nowrap; }
 .specialty-table tbody tr:last-child td { border-bottom: 0; }
 .specialty-table tbody tr:hover { background: #fcfdfc; }
-.specialty-table th:first-child, .specialty-table td:first-child { width: 48%; }
+.specialty-table th:nth-child(2), .specialty-table td:nth-child(2) { width: 48%; }
 .specialty-table-name { display: flex; align-items: center; gap: 11px; }
 .specialty-row-mark { display: grid; width: 31px; height: 31px; flex: 0 0 31px; place-items: center; border-radius: 9px 9px 9px 3px; background: #eaf4ef; color: #4b8e7c; font: 700 14px 'Manrope', sans-serif; }
 .specialty-table-name > span:last-child { display: flex; min-width: 0; flex-direction: column; gap: 4px; }

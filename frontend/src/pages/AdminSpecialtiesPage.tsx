@@ -135,11 +135,11 @@ export default function AdminSpecialtiesPage() {
         ) : specialties.length ? (
           <div className="specialty-table-scroll">
             <table className="specialty-table">
-              <thead><tr><th>CHUYÊN KHOA</th><th>NGÀY TẠO</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
+              <thead><tr><th scope="col" className="table-row-number">STT</th><th>CHUYÊN KHOA</th><th>NGÀY TẠO</th><th>TRẠNG THÁI</th><th>THAO TÁC</th></tr></thead>
               <tbody>
-                {specialties.map((specialty) => (
+                {specialties.map((specialty, rowIndex) => (
                   <tr key={specialty.id}>
-                    <td>
+                    <td className="table-row-number">{rowIndex + 1}</td><td>
                       <div className="specialty-table-name"><span className="specialty-row-mark">{String(specialty.id).padStart(2, '0')}</span><span><strong>{specialty.name}</strong><small>{specialty.description?.trim() || 'Chưa có mô tả'}</small></span></div>
                     </td>
                     <td>{specialty.createdAt ? formatClinicDate(specialty.createdAt) : '—'}</td>

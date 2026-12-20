@@ -119,7 +119,7 @@
 .patient-record-toggle:hover { background: #fbfdfb; }
 .patient-record-date { display: flex; width: 43px; height: 48px; flex: 0 0 43px; align-items: center; justify-content: center; flex-direction: column; border-radius: 7px; background: #eef5f0; color: #52806b; }
 .patient-record-date strong { font: 700 17px 'Manrope',sans-serif; }
-.patient-record-date small { font-size: 9px; }
+.patient-record-date small { width: 100%; text-align: center; font-size: 9px; }
 .patient-record-summary { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 5px; }
 .patient-record-summary strong { overflow: hidden; color: #3d594f; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
 .patient-record-summary small,.patient-record-doctor { color: #8b9992; font-size: 10px; }
@@ -160,3 +160,17 @@
   .patient-modal-backdrop { align-items: flex-start; padding: 10px; }
   .patient-modal { max-height: calc(100vh - 20px); padding: 16px; }
 }
+.patient-review-action { position: relative; display: inline-flex; }
+.patient-review-action button:disabled { opacity: .55; cursor: default; pointer-events: none; }
+.patient-review-tooltip { position: absolute; bottom: calc(100% + 7px); left: 50%; transform: translateX(-50%); padding: 6px 10px; border-radius: 6px; background: #203033; color: white; white-space: nowrap; font-size: 12px; visibility: hidden; z-index: 2; }
+.patient-review-action:hover .patient-review-tooltip,
+.patient-review-action:focus .patient-review-tooltip { visibility: visible; }
+.patient-rating { margin: 0; padding: 0; border: 0; min-width: 0; }
+.patient-rating legend { color: #71817f; font-weight: 700; font-size: 13px; margin-bottom: 6px; }
+.patient-rating-stars { display: flex; gap: 10px; }
+.patient-rating-stars label { position: relative; cursor: pointer; }
+.patient-rating-stars input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.patient-rating-stars span { display: block; color: #cbd5d1; font-size: 36px; line-height: 1.2; }
+.patient-rating-stars span.is-selected { color: #c58b25; }
+.patient-rating-stars input:focus-visible + span { outline: 2px solid #124c50; outline-offset: 3px; border-radius: 4px; }
+.patient-rating p { margin: 8px 0 0; color: #526963; font-size: 13px; }

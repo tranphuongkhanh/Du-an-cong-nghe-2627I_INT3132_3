@@ -117,6 +117,10 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long>,
     @Query("SELECT a FROM Appointment a JOIN FETCH a.patientProfile p LEFT JOIN FETCH p.account JOIN FETCH a.doctor d JOIN FETCH d.account JOIN FETCH a.slot WHERE a.id = :id AND d.account.id = :accountId")
     Optional<Appointment> findAssignedToDoctor(@Param("id") Long id, @Param("accountId") Long accountId);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT a FROM Appointment a WHERE a.id = :id AND a.doctor.account.id = :accountId")
+    Optional<Appointment> findAssignedToDoctorForUpdate(@Param("id") Long id, @Param("accountId") Long accountId);
+
     @Query("SELECT a FROM Appointment a JOIN FETCH a.patientProfile p JOIN FETCH p.account JOIN FETCH a.doctor d JOIN FETCH d.account JOIN FETCH a.slot WHERE p.id = :profileId AND d.account.id = :accountId ORDER BY a.slot.startTime DESC")
     List<Appointment> findPatientHistoryForDoctor(@Param("profileId") Long profileId, @Param("accountId") Long accountId);
 

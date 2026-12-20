@@ -3,6 +3,10 @@ spring:
     name: backend
   config:
     import: "optional:file:../.env[.properties],optional:file:./.env[.properties]"
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 11MB
 
   datasource:
     url: ${DB_URL}
@@ -22,6 +26,11 @@ spring:
         format_sql: true
 
 app:
+  clinic:
+    code: "${CLINIC_CODE:12345}"
+    name: "${CLINIC_NAME:BỆNH VIỆN ĐHQG}"
+    address: "${CLINIC_ADDRESS:144 Xuân Thủy, Cầu Giấy, Hà Nội}"
+    phone: "${CLINIC_PHONE:19001234}"
   jwt:
     secret: ${JWT_SECRET}
     expiration-ms: 3600000 # 60 minutes (60 * 60 * 1000)

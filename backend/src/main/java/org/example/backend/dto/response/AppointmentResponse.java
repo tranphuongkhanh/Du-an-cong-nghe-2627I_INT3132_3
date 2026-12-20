@@ -8,7 +8,7 @@ import org.example.backend.enums.AppointmentStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
 
-@Getter @Builder
+@Getter @Builder(toBuilder = true)
 public class AppointmentResponse {
     private Long id;
     private Long profileId;
@@ -25,6 +25,7 @@ public class AppointmentResponse {
     private BigDecimal fee;
     private Integer queueNumber;
     private Instant createdAt;
+    private boolean reviewed;
 
     public static AppointmentResponse fromEntity(Appointment a) {
         return AppointmentResponse.builder().id(a.getId()).profileId(a.getPatientProfile().getId())

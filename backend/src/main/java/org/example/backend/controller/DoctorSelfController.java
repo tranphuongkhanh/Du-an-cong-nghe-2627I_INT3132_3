@@ -73,17 +73,20 @@ public class DoctorSelfController {
     }
 
     @GetMapping("/doctor/appointments")
-    @Operation(summary = "Lịch khám theo ngày hoặc tuần")
+    @Operation(summary = "Lịch khám theo khoảng ngày, ngày hoặc tuần")
     public ResponseEntity<ApiResponse<List<AppointmentResponse>>> appointments(
             @AuthenticationPrincipal UserPrincipal principal,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(defaultValue = "day") String view,
             @RequestParam(required = false) AppointmentStatus status) {
         LocalDate requestedDate = date == null
                 ? LocalDate.now(java.time.ZoneId.of("Asia/Ho_Chi_Minh"))
                 : date;
-        List<AppointmentResponse> appointments = appointmentService.list(
-                principal.getId(), requestedDate, view, status);
+        List<AppointmentResponse> appointments = from != null || to != null
+                ? appointmentService.listRange(principal.getId(), from, to, status)
+                : appointmentService.list(principal.getId(), requestedDate, view, status);
         ApiResponse<List<AppointmentResponse>> response = ApiResponse.success(appointments);
         return ResponseEntity.ok(response);
     }

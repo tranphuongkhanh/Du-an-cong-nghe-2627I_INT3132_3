@@ -9,7 +9,7 @@ export interface PatientProfile {
 export interface Appointment {
   id: number; profileId: number; patientName: string; doctorId: number; doctorName: string; serviceId: number
   serviceName: string; slotId: number; startTime: string; endTime: string; status: string; reason: string | null
-  fee: number; queueNumber: number | null; createdAt: string
+  fee: number; queueNumber: number | null; createdAt: string; reviewed: boolean
 }
 export interface Specialty { id: number; name: string; description: string | null; active: boolean }
 export interface Doctor { id: number; fullName: string; specialtyId: number; specialtyName: string; experienceYears: number | null; bio: string | null; avatarUrl: string | null; ratingAvg: number | null; ratingCount: number | null }
@@ -17,8 +17,8 @@ export interface ClinicService { id: number; specialtyId: number; specialtyName:
 export interface TimeSlot { id: number; doctorId: number; doctorName: string; specialtyName: string; startTime: string; endTime: string; status: string }
 export interface MedicalRecord {
   id: number; appointmentId: number; patientProfileId: number; doctorId: number; patientName: string; symptoms: string | null
-  diagnosis: string | null; advice: string | null; followUpDate: string | null; createdAt: string
-  prescriptions: Array<{ drugName: string; dosage: string; duration: string; instruction: string }>
+  weightKg: number | null; prescriptionCode: string | null; diagnosis: string | null; advice: string | null; followUpDate: string | null; createdAt: string
+  prescriptions: Array<{ drugName: string; dosage: string; quantity: number | null; unit: string | null; duration: string; instruction: string }>
   attachments: Array<{ id: number; fileName: string; fileType: string; fileSize: number }>
 }
 export interface PatientNotification { id: number; appointmentId: number | null; type: string; title: string; content: string; read: boolean; createdAt: string; sentAt: string | null }

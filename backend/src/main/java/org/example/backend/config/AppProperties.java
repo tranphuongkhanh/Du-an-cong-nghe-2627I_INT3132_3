@@ -19,6 +19,15 @@ public class AppProperties {
     private String frontendUrl = "http://localhost:5173";
     private Minio minio = new Minio();
     private Sepay sepay = new Sepay();
+    private Clinic clinic = new Clinic();
+
+    @Getter @Setter
+    public static class Clinic {
+        private String code;
+        private String name;
+        private String address;
+        private String phone;
+    }
 
     @Getter @Setter
     public static class Sepay {

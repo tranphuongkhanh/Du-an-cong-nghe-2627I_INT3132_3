@@ -4,9 +4,9 @@ import { ROUTES } from '../constants/routes'
 
 export default function BrandMark({ to = ROUTES.LOGIN }: { to?: string }) {
   return (
-    <Link aria-label="Phòng khám, về tổng quan" className="brand" to={to}>
+    <Link aria-label="BỆNH VIỆN ĐHQG, về tổng quan" className="brand" to={to}>
       <span className="brand-mark" aria-hidden="true"><img src={clinicMark} alt="" /></span>
-      <span>phòng khám</span>
+      <span>BỆNH VIỆN ĐHQG</span>
     </Link>
   )
 }

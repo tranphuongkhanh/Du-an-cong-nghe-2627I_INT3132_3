@@ -1,6 +1,7 @@
 package org.example.backend.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.example.backend.config.AppProperties;
 import org.example.backend.dto.response.AttachmentResponse;
 import org.example.backend.entity.Attachment;
@@ -24,6 +25,7 @@ import software.amazon.awssdk.services.s3.model.PutObjectRequest;
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest;
 
 @Service @RequiredArgsConstructor
+@Slf4j
 public class MedicalAttachmentService {
     private static final long MAX_SIZE = 10L * 1024 * 1024;
     private static final Set<String> ALLOWED = Set.of("application/pdf", "image/jpeg", "image/png");
@@ -49,11 +51,17 @@ public class MedicalAttachmentService {
                 if (e.statusCode() != 404) throw e;
                 s3.createBucket(CreateBucketRequest.builder().bucket(bucket).build());
             }
-            s3.putObject(PutObjectRequest.builder().bucket(bucket).key(storedName).contentType(type.toLowerCase()).build(), RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
-        } catch (IOException | RuntimeException e) { throw new BadRequestException("Không thể lưu tệp lên MinIO"); }
+            try (var stream = file.getInputStream()) {
+                s3.putObject(PutObjectRequest.builder().bucket(bucket).key(storedName).contentType(type.toLowerCase()).build(),
+                        RequestBody.fromInputStream(stream, file.getSize()));
+            }
+        } catch (IOException | RuntimeException e) {
+            log.error("Failed to store attachment for medical record {}", recordId, e);
+            throw new BadRequestException("Không thể lưu tệp lên MinIO. Vui lòng kiểm tra kết nối và cấu hình lưu trữ.");
+        }
         try {
             Attachment attachment = Attachment.builder().medicalRecord(record).fileName(originalName).fileUrl(storedName).fileType(type.toLowerCase()).fileSize(file.getSize()).uploadedBy(accounts.getReferenceById(accountId)).build();
-            return AttachmentResponse.from(attachments.save(attachment));
+            return AttachmentResponse.from(attachments.saveAndFlush(attachment));
         } catch (RuntimeException e) {
             try { s3.deleteObject(DeleteObjectRequest.builder().bucket(bucket).key(storedName).build()); } catch (RuntimeException ignored) { }
             throw e;

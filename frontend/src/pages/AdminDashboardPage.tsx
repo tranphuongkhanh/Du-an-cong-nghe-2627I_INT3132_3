@@ -183,9 +183,9 @@ export default function AdminDashboardPage() {
               {loading && !appointments.length ? <div className="panel-loading">Đang tải lịch hẹn...</div> : appointments.length ? (
                 <div className="table-wrap">
                   <table className="recent-table">
-                    <thead><tr><th>Bệnh nhân</th><th>Bác sĩ / dịch vụ</th><th>Thời gian khám</th><th>Trạng thái</th><th>Phí khám</th></tr></thead>
+                    <thead><tr><th scope="col" className="table-row-number">STT</th><th>Bệnh nhân</th><th>Bác sĩ / dịch vụ</th><th>Thời gian khám</th><th>Trạng thái</th><th>Phí khám</th></tr></thead>
                     <tbody>
-                      {appointments.map((appointment) => <AppointmentRow appointment={appointment} key={appointment.id} />)}
+                      {appointments.map((appointment, rowIndex) => <AppointmentRow rowNumber={rowIndex + 1} appointment={appointment} key={appointment.id} />)}
                     </tbody>
                   </table>
                 </div>
@@ -196,9 +196,10 @@ export default function AdminDashboardPage() {
   )
 }
 
-function AppointmentRow({ appointment }: { appointment: AdminAppointment }) {
+function AppointmentRow({ appointment, rowNumber }: { appointment: AdminAppointment; rowNumber: number }) {
   return (
     <tr>
+      <td className="table-row-number">{rowNumber}</td>
       <td><strong className="patient-name">{appointment.patientName}</strong><small>Mã lịch #{appointment.id}</small></td>
       <td><strong>{appointment.doctorName}</strong><small>{appointment.serviceName}</small></td>
       <td><strong>{formatClinicDateTime(appointment.startTime)}</strong></td>
