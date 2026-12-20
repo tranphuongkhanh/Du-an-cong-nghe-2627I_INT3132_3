@@ -9,6 +9,9 @@ import java.util.List;
 import java.util.Optional;
 
 public interface WorkScheduleRepository extends JpaRepository<WorkSchedule, Long> {
+    List<WorkSchedule> findByDoctorIdAndWorkDateBetweenOrderByWorkDateAscShiftStartAsc(
+            Long doctorId, LocalDate fromDate, LocalDate toDate);
+
     @Query("SELECT w FROM WorkSchedule w WHERE w.doctor.account.id = :accountId AND w.workDate >= :fromDate AND w.workDate <= :toDate ORDER BY w.workDate, w.shiftStart")
     List<WorkSchedule> findByDoctorAccountAndRange(@Param("accountId") Long accountId,
                                                     @Param("fromDate") LocalDate fromDate,

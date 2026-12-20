@@ -3,6 +3,7 @@ package org.example.backend.service;
 import org.example.backend.dto.request.CreateDoctorRequest;
 import org.example.backend.dto.request.UpdateDoctorRequest;
 import org.example.backend.dto.response.DoctorResponse;
+import org.example.backend.dto.response.PublicWorkScheduleResponse;
 import org.example.backend.dto.response.ReviewResponse;
 import org.example.backend.dto.response.TimeSlotResponse;
 import org.example.backend.entity.*;
@@ -17,6 +18,7 @@ import org.example.backend.repository.DoctorRepository;
 import org.example.backend.repository.ReviewRepository;
 import org.example.backend.repository.SpecialtyRepository;
 import org.example.backend.repository.TimeSlotRepository;
+import org.example.backend.repository.WorkScheduleRepository;
 import org.example.backend.service.impl.DoctorServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -33,6 +35,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -60,6 +63,9 @@ class DoctorServiceTest {
 
     @Mock
     private ReviewRepository reviewRepository;
+
+    @Mock
+    private WorkScheduleRepository scheduleRepository;
 
     @InjectMocks
     private DoctorServiceImpl doctorService;
@@ -95,6 +101,46 @@ class DoctorServiceTest {
                 .active(true)
                 .createdAt(Instant.now())
                 .build();
+    }
+
+    @Test
+    void publicSchedulesShowDayOffInsteadOfSupersededShifts() {
+        LocalDate date = LocalDate.of(2027, 1, 4);
+        LocalTime start = LocalTime.of(8, 0);
+        LocalTime end = LocalTime.of(12, 0);
+        WorkSchedule cancelledShift = WorkSchedule.builder().id(1L).workDate(date)
+                .shiftStart(start).shiftEnd(end).build();
+        WorkSchedule dayOff = WorkSchedule.builder().id(2L).workDate(date).isDayOff(true)
+                .note("Ghi chú nội bộ").build();
+        WorkSchedule nextShift = WorkSchedule.builder().id(3L).workDate(date.plusDays(1))
+                .shiftStart(start).shiftEnd(end).build();
+        when(doctorRepository.findByIdWithDetails(1L)).thenReturn(Optional.of(doctor));
+        when(scheduleRepository.findByDoctorIdAndWorkDateBetweenOrderByWorkDateAscShiftStartAsc(1L, date, date.plusDays(1)))
+                .thenReturn(List.of(cancelledShift, dayOff, nextShift));
+
+        assertEquals(List.of(
+                new PublicWorkScheduleResponse(2L, date, null, null, true),
+                new PublicWorkScheduleResponse(3L, date.plusDays(1), start, end, false)
+        ), doctorService.getPublicDoctorSchedules(1L, date, date.plusDays(1)));
+    }
+
+    @Test
+    void publicSchedulesRejectInactiveDoctors() {
+        doctor.setActive(false);
+        when(doctorRepository.findByIdWithDetails(1L)).thenReturn(Optional.of(doctor));
+
+        assertThrows(ResourceNotFoundException.class, () -> doctorService.getPublicDoctorSchedules(1L, null, null));
+        verifyNoInteractions(scheduleRepository);
+    }
+
+    @Test
+    void publicSchedulesRejectInvalidDateRanges() {
+        LocalDate date = LocalDate.of(2027, 1, 4);
+        when(doctorRepository.findByIdWithDetails(1L)).thenReturn(Optional.of(doctor));
+
+        assertThrows(BadRequestException.class, () -> doctorService.getPublicDoctorSchedules(1L, date, date.minusDays(1)));
+        assertThrows(BadRequestException.class, () -> doctorService.getPublicDoctorSchedules(1L, date, date.plusDays(31)));
+        verifyNoInteractions(scheduleRepository);
     }
 
     @Test

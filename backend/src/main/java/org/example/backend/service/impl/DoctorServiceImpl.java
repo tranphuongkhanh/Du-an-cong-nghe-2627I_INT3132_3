@@ -5,6 +5,7 @@ import org.example.backend.dto.request.CreateDoctorRequest;
 import org.example.backend.dto.request.UpdateDoctorRequest;
 import org.example.backend.dto.request.UpdateDoctorProfessionalRequest;
 import org.example.backend.dto.response.DoctorResponse;
+import org.example.backend.dto.response.PublicWorkScheduleResponse;
 import org.example.backend.dto.response.ReviewResponse;
 import org.example.backend.dto.response.TimeSlotResponse;
 import org.example.backend.entity.Account;
@@ -12,6 +13,7 @@ import org.example.backend.entity.Doctor;
 import org.example.backend.entity.Review;
 import org.example.backend.entity.Specialty;
 import org.example.backend.entity.TimeSlot;
+import org.example.backend.entity.WorkSchedule;
 import org.example.backend.enums.AccountStatus;
 import org.example.backend.enums.Role;
 import org.example.backend.enums.TimeSlotStatus;
@@ -23,6 +25,7 @@ import org.example.backend.repository.DoctorRepository;
 import org.example.backend.repository.ReviewRepository;
 import org.example.backend.repository.SpecialtyRepository;
 import org.example.backend.repository.TimeSlotRepository;
+import org.example.backend.repository.WorkScheduleRepository;
 import org.example.backend.service.DoctorService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -37,10 +40,14 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class DoctorServiceImpl implements DoctorService {
+
+    private static final ZoneId CLINIC_ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private final DoctorRepository doctorRepository;
     private final AccountRepository accountRepository;
@@ -48,6 +55,7 @@ public class DoctorServiceImpl implements DoctorService {
     private final PasswordEncoder passwordEncoder;
     private final TimeSlotRepository timeSlotRepository;
     private final ReviewRepository reviewRepository;
+    private final WorkScheduleRepository scheduleRepository;
 
     @Override
     @Transactional
@@ -179,36 +187,43 @@ public class DoctorServiceImpl implements DoctorService {
     @Override
     @Transactional(readOnly = true)
     public DoctorResponse getPublicDoctorById(Long id) {
-        Doctor doctor = doctorRepository.findByIdWithDetails(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bác sĩ với ID: " + id));
+        return DoctorResponse.fromEntity(findActiveDoctor(id));
+    }
 
-        if (!Boolean.TRUE.equals(doctor.getActive())) {
-            throw new ResourceNotFoundException("Không tìm thấy bác sĩ với ID: " + id);
+    @Override
+    @Transactional(readOnly = true)
+    public List<PublicWorkScheduleResponse> getPublicDoctorSchedules(Long doctorId, LocalDate from, LocalDate to) {
+        findActiveDoctor(doctorId);
+        LocalDate start = from == null ? LocalDate.now(CLINIC_ZONE) : from;
+        LocalDate end = to == null ? start.plusDays(14) : to;
+        validateDateRange(start, end);
+        if (end.isAfter(start.plusDays(30))) {
+            throw new BadRequestException("Khoảng tra cứu ca làm việc tối đa 31 ngày");
         }
-        return DoctorResponse.fromEntity(doctor);
+
+        List<WorkSchedule> schedules = scheduleRepository
+                .findByDoctorIdAndWorkDateBetweenOrderByWorkDateAscShiftStartAsc(doctorId, start, end);
+        Set<LocalDate> daysOff = schedules.stream()
+                .filter(schedule -> Boolean.TRUE.equals(schedule.getIsDayOff()))
+                .map(WorkSchedule::getWorkDate)
+                .collect(Collectors.toSet());
+        return schedules.stream()
+                .filter(schedule -> Boolean.TRUE.equals(schedule.getIsDayOff()) || !daysOff.contains(schedule.getWorkDate()))
+                .map(PublicWorkScheduleResponse::fromEntity)
+                .toList();
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<TimeSlotResponse> getAvailableDoctorSlots(Long doctorId, LocalDate from, LocalDate to) {
-        Doctor doctor = doctorRepository.findByIdWithDetails(doctorId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bác sĩ với ID: " + doctorId));
-
-        if (!Boolean.TRUE.equals(doctor.getActive())) {
-            throw new ResourceNotFoundException("Không tìm thấy bác sĩ với ID: " + doctorId);
-        }
-
-        ZoneId zoneId = ZoneId.of("Asia/Ho_Chi_Minh");
-        LocalDate effectiveFrom = (from != null) ? from : LocalDate.now(zoneId);
+        findActiveDoctor(doctorId);
+        LocalDate effectiveFrom = (from != null) ? from : LocalDate.now(CLINIC_ZONE);
         LocalDate effectiveTo = (to != null) ? to : effectiveFrom.plusDays(14);
-
-        if (effectiveTo.isBefore(effectiveFrom)) {
-            throw new BadRequestException("Ngày kết thúc (to) phải sau hoặc bằng ngày bắt đầu (from)");
-        }
+        validateDateRange(effectiveFrom, effectiveTo);
 
         Instant now = Instant.now();
-        Instant fromTime = effectiveFrom.atStartOfDay(zoneId).toInstant();
-        Instant toTime = effectiveTo.atTime(LocalTime.MAX).atZone(zoneId).toInstant();
+        Instant fromTime = effectiveFrom.atStartOfDay(CLINIC_ZONE).toInstant();
+        Instant toTime = effectiveTo.atTime(LocalTime.MAX).atZone(CLINIC_ZONE).toInstant();
         Instant searchFrom = fromTime.isAfter(now) ? fromTime : now;
 
         List<TimeSlot> slots = timeSlotRepository.findAvailableSlotsByDoctorAndRange(
@@ -222,14 +237,20 @@ public class DoctorServiceImpl implements DoctorService {
     @Override
     @Transactional(readOnly = true)
     public Page<ReviewResponse> getDoctorReviews(Long doctorId, Pageable pageable) {
-        Doctor doctor = doctorRepository.findByIdWithDetails(doctorId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bác sĩ với ID: " + doctorId));
-
-        if (!Boolean.TRUE.equals(doctor.getActive())) {
-            throw new ResourceNotFoundException("Không tìm thấy bác sĩ với ID: " + doctorId);
-        }
-
+        findActiveDoctor(doctorId);
         Page<Review> reviews = reviewRepository.findByDoctorIdWithDetails(doctorId, pageable);
         return reviews.map(ReviewResponse::fromEntity);
+    }
+
+    private Doctor findActiveDoctor(Long doctorId) {
+        return doctorRepository.findByIdWithDetails(doctorId)
+                .filter(doctor -> Boolean.TRUE.equals(doctor.getActive()))
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bác sĩ với ID: " + doctorId));
+    }
+
+    private void validateDateRange(LocalDate from, LocalDate to) {
+        if (to.isBefore(from)) {
+            throw new BadRequestException("Ngày kết thúc (to) phải sau hoặc bằng ngày bắt đầu (from)");
+        }
     }
 }

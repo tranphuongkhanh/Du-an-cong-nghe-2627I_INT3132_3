@@ -40,7 +40,7 @@ async function send<T>(method: string, path: string, body?: unknown, accessToken
   return payload
 }
 
-export const get = <T,>(path: string, accessToken: string) => send<T>('GET', path, undefined, accessToken)
+export const get = <T,>(path: string, accessToken?: string) => send<T>('GET', path, undefined, accessToken)
 export const post = <T,>(path: string, body?: unknown, accessToken?: string) => send<T>('POST', path, body, accessToken)
 export const put = <T,>(path: string, body: unknown, accessToken: string) => send<T>('PUT', path, body, accessToken)
 export const patch = <T,>(path: string, body: unknown, accessToken: string) => send<T>('PATCH', path, body, accessToken)

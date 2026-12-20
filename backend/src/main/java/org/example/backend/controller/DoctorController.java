@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.example.backend.dto.response.ApiResponse;
 import org.example.backend.dto.response.DoctorResponse;
+import org.example.backend.dto.response.PublicWorkScheduleResponse;
 import org.example.backend.dto.response.ReviewResponse;
 import org.example.backend.dto.response.TimeSlotResponse;
 import org.example.backend.service.DoctorService;
@@ -53,6 +54,16 @@ public class DoctorController {
             @PathVariable Long id) {
         DoctorResponse response = doctorService.getPublicDoctorById(id);
         return ResponseEntity.ok(ApiResponse.success(response));
+    }
+
+    @GetMapping("/{id}/schedules")
+    @Operation(summary = "Tra cứu ca làm việc và ngày nghỉ của bác sĩ",
+            description = "Khoảng ngày bao gồm hai đầu mút, tối đa 31 ngày. Tham số from, to có định dạng dd-MM-yyyy. Mặc định từ hôm nay đến 14 ngày sau.")
+    public ResponseEntity<ApiResponse<List<PublicWorkScheduleResponse>>> getDoctorSchedules(
+            @PathVariable Long id,
+            @RequestParam(required = false) @DateTimeFormat(pattern = "dd-MM-yyyy") LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(pattern = "dd-MM-yyyy") LocalDate to) {
+        return ResponseEntity.ok(ApiResponse.success(doctorService.getPublicDoctorSchedules(id, from, to)));
     }
 
     @GetMapping("/{id}/slots")

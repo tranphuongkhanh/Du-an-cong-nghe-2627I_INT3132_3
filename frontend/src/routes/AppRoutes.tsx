@@ -1,4 +1,5 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { lazy, Suspense } from 'react'
+import { matchPath, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import AuthLayout from '../layouts/AuthLayout'
 import AuthenticatedPage from '../pages/AuthenticatedPage'
 import AdminDashboardPage from '../pages/AdminDashboardPage'
@@ -34,12 +35,22 @@ import { ROUTES } from '../constants/routes'
 import { useAuthSession } from '../hooks/useAuthSession'
 import Spinner from '../components/ui/Spinner'
 
+const PublicCatalogPage = lazy(() => import('../pages/PublicCatalogPage'))
+
 export default function AppRoutes() {
   const { session, ready } = useAuthSession()
   const location = useLocation()
 
   if (!ready) {
     return <main className="auth-page"><section className="auth-card auth-loading"><Spinner dark /><span>Đang kiểm tra phiên đăng nhập...</span></section></main>
+  }
+
+  const publicDoctorPath = `${ROUTES.PUBLIC_DOCTORS}/:id`
+  if ((!session && location.pathname === ROUTES.PUBLIC_HOME) ||
+      [ROUTES.PUBLIC_SPECIALTIES, ROUTES.PUBLIC_DOCTORS, publicDoctorPath].some(path => matchPath(path, location.pathname))) {
+    return <Suspense fallback={<main className="auth-page"><section className="auth-card auth-loading"><Spinner dark /><span>Đang tải trang...</span></section></main>}>
+      <PublicCatalogPage />
+    </Suspense>
   }
 
   if (session) {

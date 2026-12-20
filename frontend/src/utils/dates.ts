@@ -3,6 +3,23 @@ export interface DateRange {
   to: string
 }
 
+const clinicZone = 'Asia/Ho_Chi_Minh'
+
+export function clinicDateInputValue(date: Date): string {
+  return date.toLocaleDateString('sv-SE', { timeZone: clinicZone })
+}
+
+export function clinicApiDate(value: string): string {
+  const [year, month, day] = value.split('-')
+  return `${day}-${month}-${year}`
+}
+
+export function formatClinicTime(value: string): string {
+  return new Intl.DateTimeFormat('vi-VN', {
+    hour: '2-digit', minute: '2-digit', timeZone: clinicZone,
+  }).format(new Date(value))
+}
+
 function toDateInputValue(date: Date): string {
   const year = date.getFullYear()
   const month = String(date.getMonth() + 1).padStart(2, '0')
@@ -23,7 +40,7 @@ export function formatClinicDate(value: string): string {
     day: '2-digit',
     month: '2-digit',
     year: 'numeric',
-    timeZone: 'Asia/Ho_Chi_Minh',
+    timeZone: clinicZone,
   }).format(new Date(value))
 }
 
@@ -33,7 +50,7 @@ export function formatClinicDateTime(value: string): string {
     month: '2-digit',
     hour: '2-digit',
     minute: '2-digit',
-    timeZone: 'Asia/Ho_Chi_Minh',
+    timeZone: clinicZone,
   }).format(new Date(value))
 }
 

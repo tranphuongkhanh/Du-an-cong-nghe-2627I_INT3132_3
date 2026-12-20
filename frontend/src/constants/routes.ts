@@ -1,4 +1,7 @@
 export const ROUTES = {
+  PUBLIC_HOME: '/',
+  PUBLIC_SPECIALTIES: '/chuyen-khoa',
+  PUBLIC_DOCTORS: '/bac-si',
   LOGIN: '/login',
   REGISTER: '/register',
   FORGOT_PASSWORD: '/forgot-password',

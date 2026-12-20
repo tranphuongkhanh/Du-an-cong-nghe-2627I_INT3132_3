@@ -16,6 +16,7 @@ export interface Specialty { id: number; name: string; description: string | nul
 export interface Doctor { id: number; fullName: string; specialtyId: number; specialtyName: string; experienceYears: number | null; bio: string | null; avatarUrl: string | null; ratingAvg: number | null; ratingCount: number | null }
 export interface ClinicService { id: number; specialtyId: number; specialtyName: string; name: string; description: string | null; price: number; active: boolean }
 export interface TimeSlot { id: number; doctorId: number; doctorName: string; specialtyName: string; startTime: string; endTime: string; status: string }
+export interface BookingLookup { specialtyId: number; doctorId: number; visitDate: string }
 export interface MedicalRecord {
   id: number; appointmentId: number; patientProfileId: number; doctorId: number; patientName: string; symptoms: string | null
   weightKg: number | null; prescriptionCode: string | null; diagnosis: string | null; advice: string | null; followUpDate: string | null; createdAt: string

@@ -8,12 +8,14 @@ import PasswordField from '../components/ui/PasswordField'
 import Spinner from '../components/ui/Spinner'
 import { ROUTES } from '../constants/routes'
 import { useAuthSession } from '../hooks/useAuthSession'
+import type { BookingLookup } from '../services/patientService'
 import { getErrorMessage, getFieldErrors } from '../utils/apiErrors'
 
 export default function LoginPage() {
   const { login } = useAuthSession()
   const navigate = useNavigate()
   const location = useLocation()
+  const bookingLookup = location.state?.bookingLookup as BookingLookup | undefined
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -37,7 +39,11 @@ export default function LoginPage() {
     setSubmitting(true)
     try {
       const account = await login(identifier.trim(), password)
-      navigate(account.user.role === 'ADMIN' ? ROUTES.ADMIN_DASHBOARD : ROUTES.LOGIN, { replace: true })
+      if (account.user.role === 'PATIENT' && bookingLookup) {
+        navigate(ROUTES.PATIENT_APPOINTMENTS, { replace: true, state: { bookingLookup } })
+      } else {
+        navigate(account.user.role === 'ADMIN' ? ROUTES.ADMIN_DASHBOARD : ROUTES.LOGIN, { replace: true })
+      }
     } catch (error) {
       const message = getErrorMessage(error)
       setNotice({ kind: 'error', text: message })

@@ -10,14 +10,11 @@ import { PatientEmpty, PatientHeading, PatientStatus } from '../components/patie
 import PatientLayout from '../layouts/PatientLayout'
 import { useAuthSession } from '../hooks/useAuthSession'
 import { patientService } from '../services/patientService'
-import type { Appointment, ClinicService, Doctor, Payment, PatientProfile, Specialty, TimeSlot } from '../services/patientService'
-import { formatClinicDateTime, formatVnd } from '../utils/dates'
+import type { Appointment, BookingLookup, ClinicService, Doctor, Payment, PatientProfile, Specialty, TimeSlot } from '../services/patientService'
+import { clinicApiDate as apiDate, clinicDateInputValue as ymd, formatClinicDateTime, formatVnd } from '../utils/dates'
 import { getErrorMessage } from '../utils/apiErrors'
 
 type BookingMode = 'new' | 'reschedule'
-const ymd = (date: Date) => date.toLocaleDateString('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' })
-const apiDate = (value: string) => { const [year, month, day] = value.split('-'); return `${day}-${month}-${year}` }
-
 export default function PatientAppointmentsPage() {
   const location = useLocation()
   const navigate = useNavigate()
@@ -125,10 +122,13 @@ export default function PatientAppointmentsPage() {
 
   useEffect(() => {
     const suggestion: Partial<BookingSuggestion> | undefined = location.state?.aiBooking
-    if (!suggestion || loading || error || consumed.current === location.key) return
+    const lookup = location.state?.bookingLookup as BookingLookup | undefined
+    if ((!suggestion && !lookup) || loading || error || consumed.current === location.key) return
     consumed.current = location.key
     navigate(location.pathname, { replace: true, state: null })
-    const { specialtyId: spec, doctorId: doctor, profileId: profile, slotId: slot, startTime } = suggestion
+    const { profileId: profile, slotId: slot, startTime } = suggestion ?? {}
+    const spec = lookup?.specialtyId ?? suggestion?.specialtyId
+    const doctor = lookup?.doctorId ?? suggestion?.doctorId
     const valid = specialties.some(item => item.id === spec && item.active)
     const hasProfile = profiles.some(item => item.id === profile)
     setMode('new')
@@ -141,8 +141,9 @@ export default function PatientAppointmentsPage() {
     setSlots([])
     setSlotId('')
     setReasonText('')
-    const date = startTime ? new Date(startTime) : new Date()
-    setVisitDate(ymd(date.getTime() > Date.now() ? date : new Date()))
+    const today = ymd(new Date())
+    const date = startTime && Date.parse(startTime) > Date.now() ? ymd(new Date(startTime)) : today
+    setVisitDate(lookup && lookup.visitDate >= today ? lookup.visitDate : date)
     suggestedSlot.current = valid ? slot : undefined
     setSlotRefresh(value => value + 1)
     setModalError(spec && !valid ? 'Chuyên khoa không còn hoạt động. Vui lòng chọn lại.'

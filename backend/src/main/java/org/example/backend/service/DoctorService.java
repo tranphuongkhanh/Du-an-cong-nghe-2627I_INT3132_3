@@ -4,6 +4,7 @@ import org.example.backend.dto.request.CreateDoctorRequest;
 import org.example.backend.dto.request.UpdateDoctorRequest;
 import org.example.backend.dto.request.UpdateDoctorProfessionalRequest;
 import org.example.backend.dto.response.DoctorResponse;
+import org.example.backend.dto.response.PublicWorkScheduleResponse;
 import org.example.backend.dto.response.ReviewResponse;
 import org.example.backend.dto.response.TimeSlotResponse;
 import org.springframework.data.domain.Page;
@@ -29,6 +30,8 @@ public interface DoctorService {
     Page<DoctorResponse> searchPublicDoctors(Long specialtyId, String q, Pageable pageable);
 
     DoctorResponse getPublicDoctorById(Long id);
+
+    List<PublicWorkScheduleResponse> getPublicDoctorSchedules(Long doctorId, LocalDate from, LocalDate to);
 
     List<TimeSlotResponse> getAvailableDoctorSlots(Long doctorId, LocalDate from, LocalDate to);
 
