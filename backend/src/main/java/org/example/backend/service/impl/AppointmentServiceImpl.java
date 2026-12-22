@@ -60,7 +60,7 @@ public class AppointmentServiceImpl implements AppointmentService {
                 .service(service).bookedBy(account).status(AppointmentStatus.PENDING)
                 .reason(trimToNull(request.getReason())).fee(service.getPrice())
                 .holdExpiresAt(Instant.now().plus(Duration.ofMinutes(configInt("slot_hold_minutes", 10)))).build();
-        return AppointmentResponse.fromEntity(appointmentRepository.save(appointment));
+        return deadlines().apply(appointmentRepository.save(appointment));
     }
 
     @Override
@@ -95,16 +95,17 @@ public class AppointmentServiceImpl implements AppointmentService {
             query.orderBy(builder.desc(root.get("slot").get("startTime")));
             return builder.and(predicates.toArray(Predicate[]::new));
         };
+        var policy = deadlines();
         var reviewedIds = reviewRepository.findReviewedAppointmentIds(accountId);
         return appointmentRepository.findAll(specification).stream()
-                .map(appointment -> AppointmentResponse.fromEntity(appointment).toBuilder()
+                .map(appointment -> policy.apply(appointment).toBuilder()
                         .reviewed(reviewedIds.contains(appointment.getId())).build()).toList();
     }
 
     @Override
     @Transactional(readOnly = true)
     public AppointmentResponse getMine(Long accountId, Long appointmentId) {
-        return AppointmentResponse.fromEntity(ownedAppointment(accountId, appointmentId));
+        return deadlines().apply(ownedAppointment(accountId, appointmentId));
     }
 
     @Override
@@ -118,7 +119,10 @@ public class AppointmentServiceImpl implements AppointmentService {
             throw new ConflictException("Lịch hẹn hiện tại không thể hủy");
         }
         Instant now = Instant.now();
-        if (Duration.between(now, appointment.getSlot().getStartTime()).toHours() < configInt("cancel_deadline_hours", 2)) {
+        if (appointment.isHoldExpired(now)) {
+            throw new ConflictException("Lịch hẹn đã hết hạn giữ chỗ");
+        }
+        if (now.isAfter(deadlines().cancelUntil(appointment))) {
             throw new ConflictException("Đã quá hạn được phép hủy lịch");
         }
         TimeSlot slot = lockSlot(appointment.getSlot().getId());
@@ -153,10 +157,11 @@ public class AppointmentServiceImpl implements AppointmentService {
         if (appointment.isHoldExpired(now)) {
             throw new ConflictException("Lịch hẹn đã hết hạn giữ chỗ");
         }
-        if (Duration.between(now, appointment.getSlot().getStartTime()).toHours() < configInt("reschedule_deadline_hours", 2)) {
+        var policy = deadlines();
+        if (now.isAfter(policy.rescheduleUntil(appointment))) {
             throw new ConflictException("Đã quá hạn được phép đổi lịch");
         }
-        if (request.getSlotId().equals(appointment.getSlot().getId())) return AppointmentResponse.fromEntity(appointment);
+        if (request.getSlotId().equals(appointment.getSlot().getId())) return policy.apply(appointment);
         TimeSlot newSlot = lockSlot(request.getSlotId());
         validateAvailableSlot(newSlot);
         if (!newSlot.getDoctor().getId().equals(appointment.getDoctor().getId())) {
@@ -169,7 +174,7 @@ public class AppointmentServiceImpl implements AppointmentService {
         appointment.setSlot(newSlot);
         appointment.setHoldExpiresAt(appointment.getStatus() == AppointmentStatus.PENDING
                 ? now.plus(Duration.ofMinutes(configInt("slot_hold_minutes", 10))) : null);
-        return AppointmentResponse.fromEntity(appointmentRepository.save(appointment));
+        return policy.apply(appointmentRepository.save(appointment));
     }
 
     private Appointment ownedAppointment(Long accountId, Long id) {
@@ -186,6 +191,28 @@ public class AppointmentServiceImpl implements AppointmentService {
         if (slot.getStatus() != TimeSlotStatus.AVAILABLE) throw new ConflictException("Khung giờ này không còn trống");
         if (!Boolean.TRUE.equals(slot.getDoctor().getActive())) throw new ConflictException("Bác sĩ hiện không nhận lịch");
         if (!slot.getStartTime().isAfter(Instant.now())) throw new BadRequestException("Không thể đặt lịch trong quá khứ");
+    }
+
+    private Deadlines deadlines() {
+        return new Deadlines(configInt("cancel_deadline_hours", 2), configInt("reschedule_deadline_hours", 2));
+    }
+
+    private record Deadlines(int cancelHours, int rescheduleHours) {
+        Instant cancelUntil(Appointment appointment) {
+            return appointment.getSlot().getStartTime().minus(Duration.ofHours(cancelHours));
+        }
+
+        Instant rescheduleUntil(Appointment appointment) {
+            return appointment.getSlot().getStartTime().minus(Duration.ofHours(rescheduleHours));
+        }
+
+        AppointmentResponse apply(Appointment appointment) {
+            var response = AppointmentResponse.fromEntity(appointment);
+            if (appointment.getStatus() != AppointmentStatus.PENDING
+                    && appointment.getStatus() != AppointmentStatus.CONFIRMED) return response;
+            return response.toBuilder().cancelUntil(cancelUntil(appointment))
+                    .rescheduleUntil(rescheduleUntil(appointment)).build();
+        }
     }
 
     private int configInt(String key, int fallback) {

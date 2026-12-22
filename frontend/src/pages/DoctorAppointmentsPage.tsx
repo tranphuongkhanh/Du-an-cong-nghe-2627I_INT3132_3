@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { FormEvent } from 'react'
 import ActionToast from '../components/ui/ActionToast'
 import { DoctorEmpty, DoctorHeading, DoctorStatus } from '../components/doctor/DoctorUi'
+import FollowUpDialog from '../components/doctor/FollowUpDialog'
 import DoctorLayout from '../layouts/DoctorLayout'
 import { useAuthSession } from '../hooks/useAuthSession'
 import { doctorSelfService } from '../services/doctorSelfService'
@@ -14,7 +15,7 @@ const today = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Mi
 const blankMedical: MedicalInput = { weightKg: null, prescriptionType: 'C', symptoms: '', diagnosis: '', advice: '', followUpDate: null, prescriptions: [] }
 
 export default function DoctorAppointmentsPage() {
-  const { prompt } = useConfirmation()
+  const { prompt, confirm } = useConfirmation()
   const { session } = useAuthSession()
   const token = session?.accessToken || ''
   const [fromDate, setFromDate] = useState(today())
@@ -53,7 +54,43 @@ export default function DoctorAppointmentsPage() {
   }, [token, fromDate, toDate, refresh])
 
   const filtered = useMemo(() => appointments.filter((item) => !statusFilter || item.status === statusFilter), [appointments,statusFilter])
-  const existingAttachmentCount = existingRecord?.attachments?.length ?? 0
+  const [followUp, setFollowUp] = useState<DoctorAppointment | null>(null)
+  const [deletingId, setDeletingId] = useState<number | null>(null)
+
+  async function deleteFile(file: DoctorMedicalRecord['attachments'][number]) {
+    if (savingRecord || deletingId !== null || !await confirm({
+      title: 'Xóa tệp đính kèm?',
+      message: 'Tệp “' + file.fileName + '” sẽ bị xóa khỏi bệnh án. Thao tác này không thể hoàn tác.',
+      action: 'Xóa tệp',
+      danger: true,
+    })) return
+    setDeletingId(file.id)
+    try {
+      await doctorSelfService.deleteAttachment(token, file.id)
+      const withoutFile = (record: DoctorMedicalRecord) => ({
+        ...record, attachments: (record.attachments ?? []).filter(item => item.id !== file.id),
+      })
+      setExistingRecord(record => record && withoutFile(record))
+      setPatientRecords(records => records.map(withoutFile))
+      setNotice({ kind: 'success', text: 'Đã xóa tệp đính kèm.' })
+    } catch (reason) {
+      setNotice({ kind: 'error', text: getErrorMessage(reason) })
+    } finally {
+      setDeletingId(null)
+    }
+  }
+
+  function renderAttachments(record: DoctorMedicalRecord) {
+    const ownRecord = appointments.some(item => item.doctorId === record.doctorId)
+    return record.attachments?.map(file => <div className="doctor-row-actions" key={file.id}>
+      <span className="doctor-filename">{file.fileName}</span>
+      {ownRecord && <button className="doctor-button doctor-button-warn" type="button"
+        disabled={savingRecord || deletingId !== null} onClick={() => void deleteFile(file)}>
+        {deletingId === file.id ? 'Đang xóa…' : 'Xóa tệp'}
+      </button>}
+    </div>)
+  }
+
   async function rejectAppointment(id: number) {
     const reason = await prompt({
       title: 'Từ chối lịch hẹn?',
@@ -105,7 +142,7 @@ export default function DoctorAppointmentsPage() {
       const recordId = result.data?.id
       if (!recordId || !result.data) throw new Error('Máy chủ chưa trả về bệnh án đã lưu.')
       savedRecord = true
-      setExistingRecord(result.data)
+      setExistingRecord({ ...result.data, attachments: existingRecord?.attachments ?? [] })
       for (const file of files) {
         const attachment = await doctorSelfService.uploadAttachment(token, recordId, file)
         setFiles(pending => pending.filter(item => item !== file))
@@ -143,9 +180,17 @@ export default function DoctorAppointmentsPage() {
         {item.status==='PENDING'&&<><button className="doctor-button doctor-button-primary" disabled={actionId===item.id} onClick={()=>void runAction(item.id,doctorSelfService.confirm,'Đã xác nhận lịch khám.')}>Xác nhận</button><button className="doctor-button doctor-button-warn" disabled={actionId===item.id} onClick={() => void rejectAppointment(item.id)}>Từ chối</button></>}
         {item.status==='CHECKED_IN'&&<><button className="doctor-button doctor-button-primary" disabled={actionId===item.id} onClick={()=>void runAction(item.id,doctorSelfService.start,'Đã bắt đầu buổi khám.')}>Bắt đầu khám</button><button className="doctor-button doctor-button-light" onClick={()=>void openMedical(item)}>Ghi kết quả</button></>}
         {item.status==='IN_PROGRESS'&&<><button className="doctor-button doctor-button-light" onClick={()=>void openMedical(item)}>Ghi kết quả</button><button className="doctor-button doctor-button-primary" disabled={actionId===item.id} onClick={()=>void completeVisit(item)}>Hoàn tất</button></>}
+        {item.status === 'COMPLETED' && <button type="button" className="doctor-button doctor-button-primary" onClick={() => setFollowUp(item)}>Đặt lịch tái khám</button>}
         {item.status==='CONFIRMED'&&<button className="doctor-button doctor-button-warn" disabled={actionId===item.id} onClick={()=>void runAction(item.id,doctorSelfService.noShow,'Đã ghi nhận bệnh nhân vắng mặt.')}>Vắng mặt</button>}
       </div></td></tr>)}</tbody></table></div>}
     </section>
+    {followUp && <FollowUpDialog token={token} appointment={followUp} onClose={() => setFollowUp(null)}
+      onBooked={result => {
+        setFollowUp(null)
+        setRefresh(value => value + 1)
+        const deadline = result.holdExpiresAt ? ' Thanh toán trước ' + formatClinicDateTime(result.holdExpiresAt) + '.' : ''
+        setNotice({ kind: 'success', text: 'Đã giữ chỗ tái khám #' + result.id + ' lúc ' + formatClinicDateTime(result.startTime) + '.' + deadline })
+      }} />}
     {medicalAppointment&&<div className="doctor-overlay"><section className="doctor-dialog doctor-medical-dialog" role="dialog" aria-modal="true"><div className="doctor-dialog-head"><div><h2>Kết quả khám</h2><p>{medicalAppointment.patientName} · {medicalAppointment.serviceName} · #{medicalAppointment.id}</p></div><button type="button" className="doctor-close" onClick={()=>setMedicalAppointment(null)}>×</button></div><form className="doctor-form" onSubmit={saveMedical}><div className="doctor-form-grid"><label>Triệu chứng<textarea rows={3} value={medical.symptoms} onChange={e=>setMedical(v=>({...v,symptoms:e.target.value}))}/></label><label>Chẩn đoán<textarea rows={3} value={medical.diagnosis} onChange={e=>setMedical(v=>({...v,diagnosis:e.target.value}))}/></label></div><label>Lời dặn của bác sĩ<textarea rows={3} value={medical.advice} onChange={e=>setMedical(v=>({...v,advice:e.target.value}))}/></label>
       <div className="doctor-form-grid">
         <label>Cân nặng (kg)<input type="number" min="0.001" max="999.999" step="0.001" placeholder="Ví dụ 52,5" value={medical.weightKg ?? ''} onChange={e => setMedical(v => ({...v, weightKg: e.target.value === '' ? null : Number(e.target.value)}))}/></label>
@@ -161,7 +206,7 @@ export default function DoctorAppointmentsPage() {
           </select>
         </label>}
       </div>}
-      {medical.prescriptions.map((item,index)=><div className="doctor-prescription-row" key={index}><input required placeholder="Tên thuốc" value={item.drugName} onChange={e=>setMedical(v=>({...v,prescriptions:v.prescriptions.map((p,i)=>i===index?{...p,drugName:e.target.value}:p)}))}/><input placeholder="Liều dùng" value={item.dosage} onChange={e=>setMedical(v=>({...v,prescriptions:v.prescriptions.map((p,i)=>i===index?{...p,dosage:e.target.value}:p)}))}/><input type="number" min="1" step="1" aria-label="Số lượng" placeholder="Số lượng" value={item.quantity ?? ''} onChange={e=>setMedical(v=>({...v,prescriptions:v.prescriptions.map((p,i)=>i===index?{...p,quantity:e.target.value === '' ? null : Number(e.target.value)}:p)}))}/><input type="text" maxLength={50} aria-label="Đơn vị tính" placeholder="Đơn vị tính" value={item.unit ?? ''} onChange={e=>setMedical(v=>({...v,prescriptions:v.prescriptions.map((p,i)=>i===index?{...p,unit:e.target.value}:p)}))}/><button type="button" className="doctor-button doctor-button-warn" onClick={()=>setMedical(v=>({...v,prescriptions:v.prescriptions.filter((_,i)=>i!==index)}))}>Xóa</button></div>)}<label>Tệp đính kèm<input type="file" multiple onChange={e=>setFiles(Array.from(e.target.files||[]))}/></label>{existingAttachmentCount>0&&<p className="doctor-note">Bệnh án hiện có {existingAttachmentCount} tệp đính kèm.</p>}<div className="doctor-dialog-actions"><button type="button" className="doctor-button doctor-button-light" onClick={()=>setMedicalAppointment(null)}>Đóng</button><button className="doctor-button doctor-button-primary" disabled={savingRecord}>{savingRecord?'Đang lưu…':'Lưu kết quả khám'}</button></div></form></section></div>}
-    {(patient||patientLoading||patientError)&&<div className="doctor-overlay"><section className="doctor-dialog" role="dialog" aria-modal="true"><div className="doctor-dialog-head"><div><h2>Hồ sơ bệnh nhân</h2><p>Thông tin được giới hạn theo các lịch hẹn bác sĩ đã phụ trách.</p></div><button className="doctor-close" type="button" onClick={()=>{setPatient(null);setPatientError('')}}>×</button></div>{patientLoading?<DoctorEmpty title="Đang tải hồ sơ…"/>:patientError?<div className="doctor-error">{patientError}</div>:patient&&<><div className="doctor-patient-facts"><div><small>Họ và tên</small><strong>{patient.fullName}</strong></div><div><small>Ngày sinh</small><strong>{patient.dob}</strong></div><div><small>Điện thoại</small><strong>{patient.phone||'—'}</strong></div><div><small>Nhóm máu</small><strong>{patient.bloodType||'—'}</strong></div><div><small>Dị ứng</small><strong>{patient.allergies||'Chưa ghi nhận'}</strong></div><div><small>Tiền sử bệnh</small><strong>{patient.medicalHistory||'Chưa ghi nhận'}</strong></div></div><h3 className="doctor-subhead">Lịch sử khám ({patientAppointments.length})</h3><div className="doctor-history-list">{patientAppointments.map(item=><div key={item.id}><strong>{formatClinicDateTime(item.startTime)} · {item.serviceName}</strong><span>{item.doctorName} · {item.status}</span></div>)}</div><h3 className="doctor-subhead">Bệnh án trước đây ({patientRecords.length})</h3><div className="doctor-history-list">{patientRecords.map(record=><div key={record.id}><strong>{record.diagnosis||'Chưa có chẩn đoán'}</strong><span>{formatClinicDateTime(record.createdAt)} · {record.advice||'Không có hướng dẫn'}</span>{record.weightKg != null && <span>Cân nặng: {record.weightKg.toLocaleString('vi-VN')} kg</span>}{record.prescriptionCode && <span>Mã đơn thuốc điện tử: {record.prescriptionCode}</span>}</div>)}</div></>}</section></div>}
+      {medical.prescriptions.map((item,index)=><div className="doctor-prescription-row" key={index}><input required placeholder="Tên thuốc" value={item.drugName} onChange={e=>setMedical(v=>({...v,prescriptions:v.prescriptions.map((p,i)=>i===index?{...p,drugName:e.target.value}:p)}))}/><input placeholder="Liều dùng" value={item.dosage} onChange={e=>setMedical(v=>({...v,prescriptions:v.prescriptions.map((p,i)=>i===index?{...p,dosage:e.target.value}:p)}))}/><input type="number" min="1" step="1" aria-label="Số lượng" placeholder="Số lượng" value={item.quantity ?? ''} onChange={e=>setMedical(v=>({...v,prescriptions:v.prescriptions.map((p,i)=>i===index?{...p,quantity:e.target.value === '' ? null : Number(e.target.value)}:p)}))}/><input type="text" maxLength={50} aria-label="Đơn vị tính" placeholder="Đơn vị tính" value={item.unit ?? ''} onChange={e=>setMedical(v=>({...v,prescriptions:v.prescriptions.map((p,i)=>i===index?{...p,unit:e.target.value}:p)}))}/><button type="button" className="doctor-button doctor-button-warn" onClick={()=>setMedical(v=>({...v,prescriptions:v.prescriptions.filter((_,i)=>i!==index)}))}>Xóa</button></div>)}<label>Tệp đính kèm<input type="file" multiple onChange={e=>setFiles(Array.from(e.target.files||[]))}/></label>{existingRecord && renderAttachments(existingRecord)}<div className="doctor-dialog-actions"><button type="button" className="doctor-button doctor-button-light" onClick={()=>setMedicalAppointment(null)}>Đóng</button><button className="doctor-button doctor-button-primary" disabled={savingRecord || deletingId !== null}>{savingRecord?'Đang lưu…':'Lưu kết quả khám'}</button></div></form></section></div>}
+    {(patient||patientLoading||patientError)&&<div className="doctor-overlay"><section className="doctor-dialog" role="dialog" aria-modal="true"><div className="doctor-dialog-head"><div><h2>Hồ sơ bệnh nhân</h2><p>Thông tin được giới hạn theo các lịch hẹn bác sĩ đã phụ trách.</p></div><button className="doctor-close" type="button" onClick={()=>{setPatient(null);setPatientError('')}}>×</button></div>{patientLoading?<DoctorEmpty title="Đang tải hồ sơ…"/>:patientError?<div className="doctor-error">{patientError}</div>:patient&&<><div className="doctor-patient-facts"><div><small>Họ và tên</small><strong>{patient.fullName}</strong></div><div><small>Ngày sinh</small><strong>{patient.dob}</strong></div><div><small>Điện thoại</small><strong>{patient.phone||'—'}</strong></div><div><small>Nhóm máu</small><strong>{patient.bloodType||'—'}</strong></div><div><small>Dị ứng</small><strong>{patient.allergies||'Chưa ghi nhận'}</strong></div><div><small>Tiền sử bệnh</small><strong>{patient.medicalHistory||'Chưa ghi nhận'}</strong></div></div><h3 className="doctor-subhead">Lịch sử khám ({patientAppointments.length})</h3><div className="doctor-history-list">{patientAppointments.map(item=><div key={item.id}><strong>{formatClinicDateTime(item.startTime)} · {item.serviceName}</strong><span>{item.doctorName} · {item.status}</span></div>)}</div><h3 className="doctor-subhead">Bệnh án trước đây ({patientRecords.length})</h3><div className="doctor-history-list">{patientRecords.map(record=><div key={record.id}><strong>{record.diagnosis||'Chưa có chẩn đoán'}</strong><span>{formatClinicDateTime(record.createdAt)} · {record.advice||'Không có hướng dẫn'}</span>{record.weightKg != null && <span>Cân nặng: {record.weightKg.toLocaleString('vi-VN')} kg</span>}{record.prescriptionCode && <span>Mã đơn thuốc điện tử: {record.prescriptionCode}</span>}{renderAttachments(record)}</div>)}</div></>}</section></div>}
   </DoctorLayout>
 }

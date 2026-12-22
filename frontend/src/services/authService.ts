@@ -25,6 +25,7 @@ export const authService = {
     post<void>('/auth/register', input),
   resendVerification: (email: string) => post<void>('/auth/resend-verification', { email }),
   verifyEmail: (token: string) => post<void>('/auth/verify-email', { token }),
+  logoutAll: (token: string) => post<void>('/auth/logout-all', {}, token),
   logout: () => post<void>('/auth/logout'),
   forgotPassword: (email: string) => post<void>('/auth/forgot-password', { email }),
   resetPassword: (token: string, newPassword: string) =>

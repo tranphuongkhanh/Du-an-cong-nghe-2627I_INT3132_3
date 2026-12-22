@@ -26,6 +26,8 @@ public class AppointmentResponse {
     private Integer queueNumber;
     private Instant createdAt;
     private Instant holdExpiresAt;
+    private Instant cancelUntil;
+    private Instant rescheduleUntil;
     private boolean paymentTimedOut;
     private boolean reviewed;
 

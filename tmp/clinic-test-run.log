@@ -1,0 +1,156 @@
+[INFO] Scanning for projects...
+[INFO] 
+[INFO] ------------------------< org.example:backend >-------------------------
+[INFO] Building backend 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] 
+[INFO] --- resources:3.5.0:resources (default-resources) @ backend ---
+[INFO] Copying 1 resource from src\main\resources to target\classes
+[INFO] Copying 12 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.15.0:compile (default-compile) @ backend ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 207 source files with javac [debug parameters release 17] to target\classes
+[INFO] /D:/Data/GitHub/Du-an-cong-nghe-2627I_INT3132_3/backend/src/main/java/org/example/backend/service/ai/GroqClient.java: Some input files use or override a deprecated API.
+[INFO] /D:/Data/GitHub/Du-an-cong-nghe-2627I_INT3132_3/backend/src/main/java/org/example/backend/service/ai/GroqClient.java: Recompile with -Xlint:deprecation for details.
+[INFO] 
+[INFO] --- resources:3.5.0:testResources (default-testResources) @ backend ---
+[INFO] Copying 1 resource from src\test\resources to target\test-classes
+[INFO] 
+[INFO] --- compiler:3.15.0:testCompile (default-testCompile) @ backend ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 21 source files with javac [debug parameters release 17] to target\test-classes
+[INFO] 
+[INFO] --- surefire:3.5.6:test (default-test) @ backend ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running org.example.backend.controller.DoctorControllerTest
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.760 s -- in org.example.backend.controller.DoctorControllerTest
+[INFO] Running org.example.backend.controller.PatientProfileControllerTest
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.051 s -- in org.example.backend.controller.PatientProfileControllerTest
+[INFO] Running org.example.backend.service.AccountServiceTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.322 s -- in org.example.backend.service.AccountServiceTest
+[INFO] Running org.example.backend.service.AdminUserServiceTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.108 s -- in org.example.backend.service.AdminUserServiceTest
+[INFO] Running org.example.backend.service.ai.AiAdviceServiceTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.196 s -- in org.example.backend.service.ai.AiAdviceServiceTest
+[INFO] Running org.example.backend.service.ai.GroqClientTest
+19:12:18.051 [main] WARN org.example.backend.service.ai.GroqClient -- Groq HTTP 503 code=unknown attempt=1
+19:12:18.415 [main] WARN org.example.backend.service.ai.GroqClient -- Groq HTTP 422 code=unknown attempt=1
+19:12:18.775 [main] WARN org.example.backend.service.ai.GroqClient -- Groq HTTP 400 code=tool_use_failed attempt=1
+19:12:19.132 [main] WARN org.example.backend.service.ai.GroqClient -- Groq HTTP 400 code=json_validate_failed attempt=1
+19:12:19.491 [main] WARN org.example.backend.service.ai.GroqClient -- Groq returned malformed JSON (attempt 1)
+19:12:19.508 [main] WARN org.example.backend.service.ai.GroqClient -- Groq HTTP 400 code=unknown attempt=1
+19:12:19.510 [main] WARN org.example.backend.service.ai.GroqClient -- Groq HTTP 401 code=unknown attempt=1
+19:12:19.513 [main] WARN org.example.backend.service.ai.GroqClient -- Groq HTTP 403 code=unknown attempt=1
+19:12:19.515 [main] WARN org.example.backend.service.ai.GroqClient -- Groq HTTP 404 code=unknown attempt=1
+19:12:19.517 [main] WARN org.example.backend.service.ai.GroqClient -- Groq HTTP 413 code=unknown attempt=1
+19:12:19.519 [main] WARN org.example.backend.service.ai.GroqClient -- Groq HTTP 429 code=unknown attempt=1
+19:12:19.522 [main] WARN org.example.backend.service.ai.GroqClient -- Groq HTTP 502 code=unknown attempt=1
+19:12:19.879 [main] WARN org.example.backend.service.ai.GroqClient -- Groq HTTP 502 code=unknown attempt=2
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.690 s -- in org.example.backend.service.ai.GroqClientTest
+[INFO] Running org.example.backend.service.AppointmentHoldExpirationServiceTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.232 s -- in org.example.backend.service.AppointmentHoldExpirationServiceTest
+[INFO] Running org.example.backend.service.AuthServiceTest
+[INFO] Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.167 s -- in org.example.backend.service.AuthServiceTest
+[INFO] Running org.example.backend.service.BookingIntegrationTest
+19:12:20.440 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [org.example.backend.service.BookingIntegrationTest]: BookingIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+19:12:20.592 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration org.example.backend.BackendApplication for test class org.example.backend.service.BookingIntegrationTest
+19:12:20.659 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [org.example.backend.service.BookingIntegrationTest]: BookingIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+19:12:20.663 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration org.example.backend.BackendApplication for test class org.example.backend.service.BookingIntegrationTest
+19:12:20.719 [main] INFO org.springframework.boot.devtools.restart.RestartApplicationListener -- Restart disabled due to context in which it is running
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.1.0)
+
+2026-12-22T19:12:20.974+07:00  INFO 28016 --- [backend] [           main] o.e.b.service.BookingIntegrationTest     : Starting BookingIntegrationTest using Java 17.0.19 with PID 28016 (started by ADMIN in D:\Data\GitHub\Du-an-cong-nghe-2627I_INT3132_3\backend)
+2026-12-22T19:12:20.976+07:00  INFO 28016 --- [backend] [           main] o.e.b.service.BookingIntegrationTest     : No active profile set, falling back to 1 default profile: "default"
+2026-12-22T19:12:22.450+07:00  INFO 28016 --- [backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-22T19:12:22.550+07:00  INFO 28016 --- [backend] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 86 ms. Found 20 JPA repository interfaces.
+2026-12-22T19:12:23.716+07:00  INFO 28016 --- [backend] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-22T19:12:23.830+07:00  INFO 28016 --- [backend] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@6e48b9ed
+2026-12-22T19:12:23.833+07:00  INFO 28016 --- [backend] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-22T19:12:23.856+07:00  INFO 28016 --- [backend] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://127.0.0.1:52796/clinic_booking_test (PostgreSQL 16.16)
+2026-12-22T19:12:23.920+07:00  INFO 28016 --- [backend] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Schema history table "public"."flyway_schema_history" does not exist yet
+2026-12-22T19:12:23.923+07:00  INFO 28016 --- [backend] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 12 migrations (execution time 00:00.020s)
+2026-12-22T19:12:23.941+07:00  INFO 28016 --- [backend] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Creating Schema History table "public"."flyway_schema_history" ...
+2026-12-22T19:12:24.044+07:00  INFO 28016 --- [backend] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": << Empty Schema >>
+2026-12-22T19:12:24.078+07:00  INFO 28016 --- [backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "1 - init database"
+2026-12-22T19:12:24.812+07:00  INFO 28016 --- [backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "2 - update phone validation"
+2026-12-22T19:12:24.824+07:00  INFO 28016 --- [backend] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : DB: constraint "ck_patient_profile_phone" of relation "patient_profile" does not exist, skipping
+2026-12-22T19:12:24.867+07:00  INFO 28016 --- [backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "3 - automatic sepay refunds"
+2026-12-22T19:12:24.920+07:00  INFO 28016 --- [backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "4 - normalize account full name type"
+2026-12-22T19:12:24.962+07:00  INFO 28016 --- [backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "5 - normalize full name columns"
+2026-12-22T19:12:24.994+07:00  INFO 28016 --- [backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "6 - normalize resolved full name columns"
+2026-12-22T19:12:25.122+07:00  INFO 28016 --- [backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "7 - repair name columns in clinic schema"
+2026-12-22T19:12:25.220+07:00  INFO 28016 --- [backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "8 - add prescription quantity"
+2026-12-22T19:12:25.259+07:00  INFO 28016 --- [backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "9 - add prescription unit"
+2026-12-22T19:12:25.288+07:00  INFO 28016 --- [backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "10 - medical record weight and prescription code"
+2026-12-22T19:12:25.333+07:00  INFO 28016 --- [backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "11 - backfill doctor review totals"
+2026-12-22T19:12:25.366+07:00  INFO 28016 --- [backend] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "12 - ai conversations"
+2026-12-22T19:12:25.449+07:00  INFO 28016 --- [backend] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 12 migrations to schema "public", now at version v12 (execution time 00:00.946s)
+2026-12-22T19:12:25.693+07:00  INFO 28016 --- [backend] [           main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-12-22T19:12:25.889+07:00  INFO 28016 --- [backend] [           main] org.hibernate.orm.core                   : HHH000001: Hibernate ORM core version 7.4.1.Final
+2026-12-22T19:12:26.341+07:00  INFO 28016 --- [backend] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-22T19:12:26.408+07:00  INFO 28016 --- [backend] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [jdbc:postgresql://127.0.0.1:52796/clinic_booking_test]
+	Database driver: PostgreSQL JDBC Driver
+	Database dialect: PostgreSQLDialect
+	Database version: 16.16
+	Default catalog/schema: clinic_booking_test/public
+	Autocommit mode: undefined/unknown
+	Isolation level: READ_COMMITTED [default READ_COMMITTED]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-22T19:12:27.230+07:00  INFO 28016 --- [backend] [           main] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-22T19:12:27.269+07:00  INFO 28016 --- [backend] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-22T19:12:27.413+07:00  INFO 28016 --- [backend] [           main] o.s.d.j.r.query.QueryEnhancerFactories   : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-22T19:12:30.387+07:00  WARN 28016 --- [backend] [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2026-12-22T19:12:30.479+07:00  INFO 28016 --- [backend] [           main] r$InitializeUserDetailsManagerConfigurer : Global AuthenticationManager configured with UserDetailsService bean with name customUserDetailsService
+2026-12-22T19:12:31.116+07:00  INFO 28016 --- [backend] [           main] o.e.b.service.BookingIntegrationTest     : Started BookingIntegrationTest in 10.405 seconds (process running for 16.255)
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 12.10 s -- in org.example.backend.service.BookingIntegrationTest
+[INFO] Running org.example.backend.service.DoctorMedicalServiceTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.199 s -- in org.example.backend.service.DoctorMedicalServiceTest
+[INFO] Running org.example.backend.service.DoctorServiceTest
+[INFO] Tests run: 14, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.126 s -- in org.example.backend.service.DoctorServiceTest
+[INFO] Running org.example.backend.service.MedicalServiceTest
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.070 s -- in org.example.backend.service.MedicalServiceTest
+[INFO] Running org.example.backend.service.PatientProfileServiceTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.030 s -- in org.example.backend.service.PatientProfileServiceTest
+[INFO] Running org.example.backend.service.PrescriptionPdfTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.183 s -- in org.example.backend.service.PrescriptionPdfTest
+[INFO] Running org.example.backend.service.ReceptionPatientServiceTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.016 s -- in org.example.backend.service.ReceptionPatientServiceTest
+[INFO] Running org.example.backend.service.ReviewServiceTest
+[INFO] Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in org.example.backend.service.ReviewServiceTest
+[INFO] Running org.example.backend.service.SepayPaymentServiceTest
+2026-12-22T19:12:33.193+07:00  WARN 28016 --- [backend] [           main] o.e.backend.service.SepayPaymentService  : SePay checkout disabled: check merchant ID, signing key, IPN key and checkout/return URLs
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.160 s -- in org.example.backend.service.SepayPaymentServiceTest
+[INFO] Running org.example.backend.service.SpecialtyServiceTest
+[INFO] Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.022 s -- in org.example.backend.service.SpecialtyServiceTest
+[INFO] Running org.example.backend.service.TimeSlotAvailabilityTest
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in org.example.backend.service.TimeSlotAvailabilityTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 109, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  28.396 s
+[INFO] Finished at: 2026-12-22T19:12:33+07:00
+[INFO] ------------------------------------------------------------------------

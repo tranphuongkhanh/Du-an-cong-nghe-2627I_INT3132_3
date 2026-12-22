@@ -7,6 +7,7 @@ import type { FormEvent } from 'react'
 import NoticeBox from '../components/ui/NoticeBox'
 import ActionToast from '../components/ui/ActionToast'
 import { PatientEmpty, PatientHeading, PatientStatus } from '../components/patient/PatientUi'
+import PaymentDetails from '../components/patient/PaymentDetails'
 import PatientLayout from '../layouts/PatientLayout'
 import { useAuthSession } from '../hooks/useAuthSession'
 import { patientService } from '../services/patientService'
@@ -27,6 +28,7 @@ export default function PatientAppointmentsPage() {
   const { session } = useAuthSession()
   const token = session?.accessToken || ''
   const [appointments, setAppointments] = useState<Appointment[]>([])
+  const [paymentId, setPaymentId] = useState<number | null>(null)
   const [payments, setPayments] = useState<Payment[]>([])
   const [now, setNow] = useState(Date.now)
   const [profiles, setProfiles] = useState<PatientProfile[]>([])
@@ -72,6 +74,16 @@ export default function PatientAppointmentsPage() {
     return () => { active = false }
   }, [token, refresh])
 
+  useEffect(() => {
+    const refreshOnReturn = () => {
+      if (document.hidden) return
+      setNow(Date.now())
+      setRefresh(value => value + 1)
+    }
+    document.addEventListener('visibilitychange', refreshOnReturn)
+    return () => document.removeEventListener('visibilitychange', refreshOnReturn)
+  }, [])
+
   const paidAppointmentIds = useMemo(() => new Set(payments
     .filter(payment => payment.status === 'PAID')
     .map(payment => payment.appointmentId)), [payments])
@@ -79,19 +91,25 @@ export default function PatientAppointmentsPage() {
     .filter(appointment => appointment.status === 'PENDING' && !paidAppointmentIds.has(appointment.id))
     .map(appointment => [appointment.id, Date.parse(appointment.holdExpiresAt ?? '')] as const)
     .filter(([, deadline]) => Number.isFinite(deadline))), [appointments, paidAppointmentIds])
-  const hasPendingHolds = pendingHoldDeadlines.size > 0
   const hasExpiredHolds = Array.from(pendingHoldDeadlines.values()).some(deadline => deadline <= now)
 
   useEffect(() => {
-    if (!hasPendingHolds) return
-    const tick = () => setNow(Date.now())
-    const timer = window.setInterval(tick, 1000)
-    document.addEventListener('visibilitychange', tick)
-    return () => {
-      window.clearInterval(timer)
-      document.removeEventListener('visibilitychange', tick)
+    // Only the hold countdown needs a one-second tick. Otherwise wake at the next action cutoff.
+    let next = Infinity
+    for (const deadline of pendingHoldDeadlines.values()) {
+      if (deadline > now) next = Math.min(next, now + 1000, deadline)
     }
-  }, [hasPendingHolds])
+    for (const item of appointments) {
+      for (const value of [item.cancelUntil, item.rescheduleUntil]) {
+        const cutoff = Date.parse(value ?? '')
+        if (cutoff >= now) next = Math.min(next, cutoff + 1)
+      }
+    }
+    if (!Number.isFinite(next)) return
+    const delay = Math.min(86400000, Math.max(0, next - Date.now()))
+    const timer = window.setTimeout(() => setNow(Date.now()), delay)
+    return () => window.clearTimeout(timer)
+  }, [appointments, pendingHoldDeadlines, now])
 
   useEffect(() => {
     if (!token || loading || !hasExpiredHolds) return
@@ -240,6 +258,7 @@ export default function PatientAppointmentsPage() {
       setBookingOpen(false); reload()
     } catch (reason) {
       setModalError(getErrorMessage(reason))
+      if (mode === 'reschedule') void reload()
       setSlotRefresh(value => value + 1)
     }
     finally { setSaving(false) }
@@ -253,7 +272,10 @@ export default function PatientAppointmentsPage() {
       danger: true,
     })) return
     try { await patientService.cancelAppointment(token, appointment.id, 'Bệnh nhân yêu cầu hủy'); setNotice({ kind: 'success', text: 'Đã hủy lịch khám.' }); reload() }
-    catch (reason) { setNotice({ kind: 'error', text: getErrorMessage(reason) }) }
+    catch (reason) {
+      setNotice({ kind: 'error', text: getErrorMessage(reason) })
+      void reload()
+    }
   }
 
   async function startPayment(appointment: Appointment) {
@@ -315,7 +337,9 @@ export default function PatientAppointmentsPage() {
         const deadline = pendingHoldDeadlines.get(appointment.id)
         const secondsLeft = deadline === undefined ? undefined : Math.max(0, Math.ceil((deadline - now) / 1000))
         const holdExpired = secondsLeft === 0
-        const manageable = !holdExpired && ['PENDING','CONFIRMED'].includes(appointment.status) && new Date(appointment.startTime).getTime() - Date.now() > 2 * 60 * 60 * 1000
+        const manageable = !holdExpired && ['PENDING','CONFIRMED'].includes(appointment.status)
+        const cancelUntil = appointment.cancelUntil
+        const rescheduleUntil = appointment.rescheduleUntil
         return <tr key={appointment.id}><td className="table-row-number">{rowIndex + 1}</td><td><strong>{formatClinicDateTime(appointment.startTime)}</strong><small>Mã lịch khám #{appointment.id}</small></td><td>{appointment.patientName}</td><td><strong>{appointment.doctorName}</strong><small>{appointment.serviceName}</small></td><td>{formatVnd(appointment.fee)}</td><td>
           <PatientStatus value={appointment.status} />
           {(holdExpired || appointment.paymentTimedOut) ? <small className="patient-hold-expired">Hết hạn giữ chỗ</small>
@@ -325,8 +349,12 @@ export default function PatientAppointmentsPage() {
             </> : appointment.status === 'PENDING' && <small>{paid ? 'Đã thanh toán' : 'Chưa thanh toán'}</small>}
         </td><td><div className="patient-actions">
           {appointment.status === 'PENDING' && !paid && <button className="patient-soft-button patient-payment-button" type="button" disabled={payingId !== null || holdExpired} onClick={() => startPayment(appointment)}>{!holdExpired && payingId === appointment.id ? 'Đang kết nối…' : 'Thanh toán'}</button>}
-          {manageable && <button className="patient-soft-button" type="button" onClick={() => openReschedule(appointment)}>Đổi lịch</button>}
-          {manageable && <button className="patient-soft-button patient-danger" type="button" onClick={() => cancelAppointment(appointment)}>Hủy</button>}
+          {manageable && rescheduleUntil && now <= Date.parse(rescheduleUntil) &&
+            <button className="patient-soft-button" type="button" title={'Hạn đổi lịch ' + formatClinicDateTime(rescheduleUntil)}
+              onClick={() => openReschedule(appointment)}>Đổi lịch</button>}
+          {manageable && cancelUntil && now <= Date.parse(cancelUntil) &&
+            <button className="patient-soft-button patient-danger" type="button" title={'Hạn hủy lịch ' + formatClinicDateTime(cancelUntil)}
+              onClick={() => cancelAppointment(appointment)}>Hủy</button>}
           {appointment.status === 'COMPLETED' && <span className="patient-review-action" title={appointment.reviewed ? 'Đã đánh giá' : undefined} tabIndex={appointment.reviewed ? 0 : undefined}>
             <button className="patient-soft-button" type="button" disabled={appointment.reviewed} onClick={() => { setReviewAppointment(appointment); setRating('5'); setReviewComment('') }}>Đánh giá</button>
             {appointment.reviewed && <span className="patient-review-tooltip" role="tooltip">Đã đánh giá</span>}
@@ -334,7 +362,8 @@ export default function PatientAppointmentsPage() {
         </div></td></tr>
       })}</tbody></table></div> : <PatientEmpty title="Chưa có lịch hẹn phù hợp" detail="Chọn đặt lịch khám để tìm bác sĩ và khung giờ còn trống." />}
     </section>
-    <section className="patient-card patient-table-card"><div className="patient-panel-head"><div><h2>Lịch sử thanh toán</h2><p>Các giao dịch gắn với lịch khám của bạn</p></div></div>{payments.length ? <div className="patient-table-scroll"><table className="patient-table"><thead><tr><th scope="col" className="table-row-number">STT</th><th>Mã giao dịch</th><th>Mã lịch khám</th><th>Ngày tạo</th><th>Số tiền</th><th>Hình thức</th><th>Trạng thái</th></tr></thead><tbody>{payments.map((payment, rowIndex) => <tr key={payment.id}><td className="table-row-number">{rowIndex + 1}</td><td>#{payment.txnRef || payment.id}</td><td>#{payment.appointmentId}</td><td>{formatClinicDateTime(payment.createdAt)}</td><td>{formatVnd(payment.amount)}</td><td>{payment.method || payment.gateway || '—'}</td><td><PatientStatus value={payment.status} /></td></tr>)}</tbody></table></div> : <PatientEmpty title="Chưa có giao dịch thanh toán" detail="Lịch sử sẽ được cập nhật sau khi bạn thanh toán lịch khám." />}</section>
+    {paymentId !== null && <PaymentDetails token={token} id={paymentId} onClose={() => setPaymentId(null)} />}
+    <section className="patient-card patient-table-card"><div className="patient-panel-head"><div><h2>Lịch sử thanh toán</h2><p>Chọn mã giao dịch để xem chi tiết.</p></div></div>{payments.length ? <div className="patient-table-scroll"><table className="patient-table"><thead><tr><th scope="col" className="table-row-number">STT</th><th>Mã giao dịch</th><th>Mã lịch khám</th><th>Ngày tạo</th><th>Số tiền</th><th>Hình thức</th><th>Trạng thái</th></tr></thead><tbody>{payments.map((payment, rowIndex) => <tr key={payment.id}><td className="table-row-number">{rowIndex + 1}</td><td><button className="patient-soft-button" type="button" aria-label={'Chi tiết giao dịch ' + (payment.txnRef || payment.id)} onClick={() => setPaymentId(payment.id)}>#{payment.txnRef || payment.id}</button></td><td>#{payment.appointmentId}</td><td>{formatClinicDateTime(payment.createdAt)}</td><td>{formatVnd(payment.amount)}</td><td>{payment.method || payment.gateway || '—'}</td><td><PatientStatus value={payment.status} /></td></tr>)}</tbody></table></div> : <PatientEmpty title="Chưa có giao dịch thanh toán" detail="Lịch sử sẽ được cập nhật sau khi bạn thanh toán lịch khám." />}</section>
 
     {bookingOpen && <div className="patient-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setBookingOpen(false) }}><section className="patient-modal" role="dialog" aria-modal="true" aria-labelledby="booking-title"><div className="patient-modal-head"><div><h2 id="booking-title">{mode === 'new' ? 'Đặt lịch khám' : 'Đổi khung giờ khám'}</h2><p>{mode === 'new' ? 'Chọn người khám, dịch vụ và thời gian phù hợp.' : `Chọn khung giờ mới cùng bác sĩ ${selectedAppointment?.doctorName}.`}</p></div><button type="button" className="patient-modal-close" onClick={() => setBookingOpen(false)} aria-label="Đóng">×</button></div><NoticeBox notice={modalError ? { kind: 'error', text: modalError } : null} />
       <form className="patient-form" onSubmit={submitBooking}><div className="patient-form-grid">

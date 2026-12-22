@@ -2,7 +2,7 @@ import { useState } from 'react'
 import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import NoticeBox from '../components/ui/NoticeBox'
-import Spinner from '../components/ui/Spinner'
+import LogoutActions from '../components/ui/LogoutActions'
 import AdminSidebar from '../components/admin/AdminSidebar'
 import { ROLE_LABELS } from '../constants/app'
 import { ROUTES } from '../constants/routes'
@@ -25,11 +25,11 @@ export default function AdminLayout({
 
   if (!session) return null
 
-  async function signOut() {
+  async function signOut(allDevices: boolean) {
     setSigningOut(true)
     setLogoutError('')
     try {
-      await logout()
+      await logout(allDevices)
       navigate(ROUTES.LOGIN, { replace: true })
     } catch (error) {
       setLogoutError(getErrorMessage(error))
@@ -46,9 +46,7 @@ export default function AdminLayout({
           <div className="admin-breadcrumb"><span>Quản trị</span><span aria-hidden="true">/</span><strong>{title}</strong></div>
           <div className="admin-top-actions">
             <span className="admin-current-role"><span className="online-dot" /> {ROLE_LABELS[session.user.role] || session.user.role}</span>
-            <button className="admin-logout" type="button" onClick={signOut} disabled={signingOut}>
-              {signingOut ? <Spinner dark /> : <span aria-hidden="true">↗</span>} Đăng xuất
-            </button>
+            <LogoutActions busy={signingOut} onSignOut={signOut} />
           </div>
         </header>
         <div className="admin-content">

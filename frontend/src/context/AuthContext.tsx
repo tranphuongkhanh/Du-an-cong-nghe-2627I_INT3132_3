@@ -9,7 +9,7 @@ interface AuthContextValue {
   session: AuthData | null
   ready: boolean
   login: (identifier: string, password: string) => Promise<AuthData>
-  logout: () => Promise<void>
+  logout: (allDevices?: boolean) => Promise<void>
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)
@@ -42,16 +42,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return response.data
   }, [])
 
-  const logout = useCallback(async () => {
+  const logout = useCallback(async (allDevices = false) => {
+    if (allDevices) {
+      if (!session) throw new Error('Phiên đăng nhập đã hết hạn.')
+      await authService.logoutAll(session.accessToken)
+    }
     localStorage.setItem(LOGOUT_MARKER, '1')
     try {
-      await authService.logout()
+      if (!allDevices) await authService.logout()
     } catch {
       // A failed server request must not keep an expired local session active.
     } finally {
       setSession(null)
     }
-  }, [])
+  }, [session])
 
   const value = useMemo(() => ({ session, ready, login, logout }), [session, ready, login, logout])
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>

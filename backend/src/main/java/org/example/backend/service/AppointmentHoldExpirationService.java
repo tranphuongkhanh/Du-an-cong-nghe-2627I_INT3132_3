@@ -44,12 +44,18 @@ public class AppointmentHoldExpirationService {
             return;
         }
 
+        expireLocked(appointment, cutoff);
+    }
+
+    // Both the scheduler and the payment callback already hold the appointment lock.
+    void expireLocked(Appointment appointment, Instant cutoff) {
+        if (!appointment.isHoldExpired(cutoff)) return;
         var slot = slots.findByIdForUpdate(appointment.getSlot().getId()).orElseThrow();
         if (slot.getStatus() == TimeSlotStatus.HELD) {
             slotAvailability.release(slot);
         }
         appointment.setStatus(AppointmentStatus.CANCELLED);
-        appointment.setCancelledAt(Instant.now());
+        appointment.setCancelledAt(cutoff);
         appointment.setCancelReason(Appointment.PAYMENT_TIMEOUT);
         appointment.setHoldExpiresAt(null);
     }

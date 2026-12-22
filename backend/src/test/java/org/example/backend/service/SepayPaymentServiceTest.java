@@ -11,10 +11,12 @@ import org.example.backend.enums.PaymentStatus;
 import org.example.backend.enums.TimeSlotStatus;
 import org.example.backend.repository.AppointmentRepository;
 import org.example.backend.repository.PaymentRepository;
+import org.example.backend.repository.RefundRepository;
 import org.example.backend.repository.TimeSlotRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.math.BigDecimal;
@@ -31,8 +33,10 @@ class SepayPaymentServiceTest {
     private final AppointmentRepository appointments = mock(AppointmentRepository.class);
     private final PaymentRepository payments = mock(PaymentRepository.class);
     private final TimeSlotRepository slots = mock(TimeSlotRepository.class);
+    private final RefundRepository refunds = mock(RefundRepository.class);
     private final SepayPaymentService service = new SepayPaymentService(
-            properties, appointments, payments, slots, new ObjectMapper());
+            properties, appointments, payments, slots, new ObjectMapper(), refunds,
+            new AppointmentHoldExpirationService(appointments, payments, slots, new TimeSlotAvailability(slots), mock(TransactionTemplate.class)));
     private final Appointment appointment = Appointment.builder().id(1L).status(AppointmentStatus.PENDING)
             .fee(new BigDecimal("200000.00")).holdExpiresAt(Instant.now().plusSeconds(600)).build();
 
@@ -130,8 +134,49 @@ class SepayPaymentServiceTest {
         service.processIpn(capturedPaymentIpn(), "test-ipn-key");
 
         assertEquals(AppointmentStatus.CANCELLED, appointment.getStatus());
-        assertEquals(PaymentStatus.FAILED, payment.getStatus());
+        assertEquals(PaymentStatus.PAID, payment.getStatus());
+        assertNotNull(payment.getPaidAt());
+        assertEquals("txn-test", payment.getGatewayTxnNo());
+        service.processIpn(capturedPaymentIpn(), "test-ipn-key");
+        verify(refunds, times(1)).save(argThat(r -> r.getPayment() == payment
+                && r.getAmount().compareTo(payment.getAmount()) == 0
+                && r.getIdempotencyKey().equals("timeout-APT1PTEST")));
         verifyNoInteractions(slots);
+    }
+
+    @Test
+    void lateCaptureExpiresHoldBeforeScheduledCleanupAndRespectsDayOff() {
+        var slot = TimeSlot.builder().id(4L).status(TimeSlotStatus.HELD).build();
+        appointment.setSlot(slot);
+        appointment.setHoldExpiresAt(Instant.now().minusSeconds(1));
+        var payment = pendingIpnPayment();
+        when(slots.findByIdForUpdate(4L)).thenReturn(Optional.of(slot));
+        when(slots.isOnDayOff(4L)).thenReturn(true);
+
+        service.processIpn(capturedPaymentIpn(), "test-ipn-key");
+        service.processIpn(capturedPaymentIpn(), "test-ipn-key");
+
+        assertEquals(AppointmentStatus.CANCELLED, appointment.getStatus());
+        assertEquals(Appointment.PAYMENT_TIMEOUT, appointment.getCancelReason());
+        assertNull(appointment.getHoldExpiresAt());
+        assertEquals(TimeSlotStatus.CLOSED, slot.getStatus());
+        assertEquals(PaymentStatus.PAID, payment.getStatus());
+        verify(refunds).save(argThat(r -> r.getPayment() == payment && r.getStatus().name().equals("REQUESTED")));
+    }
+
+    @Test
+    void rejectedOrMismatchedPaymentDoesNotTriggerRefund() {
+        var payment = pendingIpnPayment();
+        appointment.setHoldExpiresAt(Instant.now().minusSeconds(1));
+        var invalid = new java.util.HashMap<>(capturedPaymentIpn());
+        invalid.put("transaction", Map.of("transaction_amount", "1", "transaction_currency", "VND"));
+        assertThrows(org.example.backend.exception.ConflictException.class,
+                () -> service.processIpn(invalid, "test-ipn-key"));
+        invalid.put("transaction", Map.of("transaction_amount", "200000", "transaction_currency", "VND",
+                "transaction_status", "DECLINED"));
+        service.processIpn(invalid, "test-ipn-key");
+        assertEquals(PaymentStatus.FAILED, payment.getStatus());
+        verifyNoInteractions(refunds, slots);
     }
 
     private Payment pendingIpnPayment() {

@@ -23,8 +23,8 @@ public interface AdminDashboardRepository extends JpaRepository<Appointment, Lon
     @Query("SELECT COUNT(a) FROM Appointment a WHERE a.status = :status AND a.slot.startTime >= :from AND a.slot.startTime < :to")
     long countAppointmentsByStatus(@Param("status") AppointmentStatus status, @Param("from") Instant from, @Param("to") Instant to);
 
-    @Query("SELECT COALESCE(SUM(p.amount), 0) FROM Payment p WHERE p.status = :status AND p.paidAt >= :from AND p.paidAt < :to")
-    java.math.BigDecimal sumPaid(@Param("status") PaymentStatus status, @Param("from") Instant from, @Param("to") Instant to);
+    @Query("SELECT COALESCE(SUM(p.amount), 0) FROM Payment p WHERE p.status IN :statuses AND p.paidAt >= :from AND p.paidAt < :to")
+    java.math.BigDecimal sumPaid(@Param("statuses") List<PaymentStatus> statuses, @Param("from") Instant from, @Param("to") Instant to);
 
     @Query("SELECT COALESCE(SUM(r.amount), 0) FROM Refund r WHERE r.status = :status AND r.refundedAt >= :from AND r.refundedAt < :to")
     java.math.BigDecimal sumRefunded(@Param("status") RefundStatus status, @Param("from") Instant from, @Param("to") Instant to);

@@ -6,7 +6,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.example.backend.config.AppProperties;
 import org.example.backend.dto.response.PaymentCreateResponse;
 import org.example.backend.dto.response.PaymentResponse;
+import org.example.backend.entity.Appointment;
 import org.example.backend.entity.Payment;
+import org.example.backend.entity.Refund;
 import org.example.backend.enums.*;
 import org.example.backend.exception.ConflictException;
 import org.example.backend.exception.ResourceNotFoundException;
@@ -33,6 +35,8 @@ public class SepayPaymentService {
     private final PaymentRepository payments;
     private final TimeSlotRepository slots;
     private final ObjectMapper objectMapper;
+    private final RefundRepository refunds;
+    private final AppointmentHoldExpirationService expiration;
 
     @Transactional
     public PaymentCreateResponse create(Long accountId, Long appointmentId) {
@@ -114,7 +118,6 @@ public class SepayPaymentService {
         if (amount.compareTo(p.getAmount()) != 0 || transactionAmount.compareTo(p.getAmount()) != 0
                 || !"VND".equals(order.get("order_currency")) || !"VND".equals(tx.get("transaction_currency")))
             throw new ConflictException("Số tiền hoặc đơn vị tiền tệ IPN không khớp");
-        if (p.getStatus() == PaymentStatus.PAID) return;
         if (p.getStatus() != PaymentStatus.PENDING) return;
         try { p.setGatewayResponse(objectMapper.writeValueAsString(body)); }
         catch (Exception e) { throw new IllegalStateException("Không thể lưu phản hồi SePay", e); }
@@ -122,12 +125,29 @@ public class SepayPaymentService {
             p.setStatus(PaymentStatus.FAILED);
             return;
         }
-        if (appointment.getStatus() != AppointmentStatus.PENDING || appointment.getHoldExpiresAt() == null
-                || appointment.isHoldExpired(Instant.now())) {
+        Instant receivedAt = Instant.now();
+        boolean expired = appointment.isHoldExpired(receivedAt);
+        boolean timedOut = appointment.getStatus() == AppointmentStatus.CANCELLED
+                && Appointment.PAYMENT_TIMEOUT.equals(appointment.getCancelReason());
+        if (!expired && !timedOut && (appointment.getStatus() != AppointmentStatus.PENDING
+                || appointment.getHoldExpiresAt() == null)) {
             p.setStatus(PaymentStatus.FAILED);
             return;
         }
-        p.setStatus(PaymentStatus.PAID); p.setPaidAt(Instant.now()); p.setGatewayTxnNo(string(tx.get("transaction_id")));
+        String transactionId = string(tx.get("transaction_id"));
+        if (blank(transactionId)) throw new ConflictException("Thiếu mã giao dịch SePay");
+        // A captured payment is a real receipt even if the reservation has already expired.
+        p.setStatus(PaymentStatus.PAID);
+        p.setPaidAt(receivedAt);
+        p.setGatewayTxnNo(transactionId);
+        if (expired || timedOut) {
+            if (expired) expiration.expireLocked(appointment, receivedAt);
+            // Save with the receipt under the same locks. A replay sees a non-PENDING payment.
+            refunds.save(Refund.builder().payment(p).amount(p.getAmount())
+                    .reason("Thanh toán sau khi hết hạn giữ chỗ")
+                    .idempotencyKey("timeout-" + p.getTxnRef()).build());
+            return;
+        }
         appointment.setStatus(AppointmentStatus.CONFIRMED); appointment.setHoldExpiresAt(null);
         slots.findByIdForUpdate(appointment.getSlot().getId()).ifPresent(slot -> slot.setStatus(TimeSlotStatus.BOOKED));
     }

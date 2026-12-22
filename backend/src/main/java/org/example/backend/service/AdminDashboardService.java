@@ -37,7 +37,9 @@ public class AdminDashboardService {
         List<AdminDashboardResponse.SpecialtyCount> specialties = dashboard.countAppointmentsBySpecialty(fromInstant, toExclusive).stream()
                 .map(row -> AdminDashboardResponse.SpecialtyCount.builder().specialtyId(((Number) row[0]).longValue())
                         .specialtyName((String) row[1]).count(((Number) row[2]).longValue()).build()).toList();
-        BigDecimal gross = dashboard.sumPaid(PaymentStatus.PAID, fromInstant, toExclusive);
+        BigDecimal gross = dashboard.sumPaid(List.of(
+                PaymentStatus.PAID, PaymentStatus.REFUNDED, PaymentStatus.PARTIAL_REFUNDED),
+                fromInstant, toExclusive);
         BigDecimal refunded = dashboard.sumRefunded(RefundStatus.COMPLETED, fromInstant, toExclusive);
         BigDecimal net = gross.subtract(refunded);
         return AdminDashboardResponse.builder().from(from).to(to)

@@ -178,3 +178,7 @@
 .patient-rating-stars span.is-selected { color: #c58b25; }
 .patient-rating-stars input:focus-visible + span { outline: 2px solid #124c50; outline-offset: 3px; border-radius: 4px; }
 .patient-rating p { margin: 8px 0 0; color: #526963; font-size: 13px; }
+
+.payment-facts { display: grid; grid-template-columns: auto 1fr; gap: 14px; font-size: 14px; }
+.payment-facts dt { color: #536762; }
+.payment-facts dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }

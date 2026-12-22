@@ -3,7 +3,7 @@ import { del, get, post, put } from './apiClient'
 export interface DoctorAppointment {
   id: number; profileId: number; patientName: string; doctorId: number; doctorName: string; serviceId: number
   serviceName: string; slotId: number; startTime: string; endTime: string; status: string; reason: string | null
-  fee: number; queueNumber: number | null; createdAt: string
+  fee: number; queueNumber: number | null; createdAt: string; holdExpiresAt?: string | null
 }
 export interface DoctorProfile {
   id: number; accountId: number; fullName: string; email: string; phone: string; specialtyId: number
@@ -17,7 +17,7 @@ export interface DoctorReview {
 }
 export interface WorkSchedule { id: number; workDate: string; shiftStart: string; shiftEnd: string; slotMinutes: number; dayOff: boolean; note: string | null }
 export interface DoctorMedicalRecord {
-  id: number; appointmentId: number; patientProfileId: number; patientName: string; symptoms: string | null
+  id: number; appointmentId: number; doctorId: number; patientProfileId: number; patientName: string; symptoms: string | null
   weightKg: number | null; prescriptionCode: string | null; diagnosis: string | null; advice: string | null; followUpDate: string | null; createdAt: string
   prescriptions: Array<{ drugName: string; dosage: string | null; quantity: number | null; unit: string | null; duration: string | null; instruction: string | null }>
   attachments: Array<{ id: number; fileName: string; fileType: string; fileSize: number }>
@@ -60,6 +60,7 @@ export const doctorSelfService = {
   patientProfile: (token: string, id: number) => get<DoctorPatientProfile>(`/doctor/patients/${id}`, token),
   patientHistory: (token: string, id: number) => get<DoctorAppointment[]>(`/doctor/patients/${id}/appointments`, token),
   patientRecords: (token: string, id: number) => get<DoctorMedicalRecord[]>(`/doctor/patients/${id}/medical-records`, token),
+  deleteAttachment: (token: string, id: number) => del<void>('/doctor/attachments/' + id, token),
   uploadAttachment: async (token: string, recordId: number, file: File) => {
     const form = new FormData(); form.append('file', file)
     const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || '/api'}/doctor/medical-records/${recordId}/attachments`, {

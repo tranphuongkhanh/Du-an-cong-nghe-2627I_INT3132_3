@@ -11,7 +11,7 @@ export function PatientEmpty({ title, detail, action }: { title: string; detail?
 const statusText: Record<string, string> = {
   PENDING: 'Chờ xác nhận', CONFIRMED: 'Đã xác nhận', CHECKED_IN: 'Đã tiếp nhận', IN_PROGRESS: 'Đang khám',
   COMPLETED: 'Đã hoàn tất', CANCELLED: 'Đã hủy', NO_SHOW: 'Không đến khám', PAID: 'Đã thanh toán',
-  UNPAID: 'Chưa thanh toán', FAILED: 'Thất bại', REFUNDED: 'Đã hoàn tiền', PROCESSING: 'Đang xử lý',
+  UNPAID: 'Chưa thanh toán', FAILED: 'Thất bại', REFUNDED: 'Đã hoàn tiền', PARTIAL_REFUNDED: 'Đã hoàn một phần', PROCESSING: 'Đang xử lý',
 }
 
 export function PatientStatus({ value }: { value: string }) {

@@ -21,7 +21,6 @@ export interface ReceptionAppointment {
 export interface ReceptionPatient {
   id: number
   accountId: number | null
-  relationship: string
   fullName: string
   dob: string
   gender: 'MALE' | 'FEMALE' | 'OTHER' | null
@@ -29,8 +28,6 @@ export interface ReceptionPatient {
   address: string | null
   idNumber: string | null
   insuranceNo: string | null
-  createdAt: string
-  updatedAt: string
 }
 
 export interface ReceptionDoctor {
@@ -74,8 +71,8 @@ export const receptionService = {
   reassignAppointment: (token: string, id: number, newDoctorId: number, newSlotId: number) => post<ReceptionAppointment>('/reception/appointments/' + id + '/reassign', { newDoctorId, newSlotId }, token),
   listPatients: (token: string, q: string) => get<ReceptionPatient[]>('/reception/patients?' + queryString({ q }), token),
   getPatient: (token: string, id: number) => get<ReceptionPatient>('/reception/patients/' + id, token),
-  createPatient: (token: string, input: Omit<ReceptionPatient, 'id' | 'accountId' | 'relationship' | 'createdAt' | 'updatedAt'>) => post<ReceptionPatient>('/reception/patients', input, token),
-  updatePatient: (token: string, id: number, input: Omit<ReceptionPatient, 'id' | 'accountId' | 'relationship' | 'createdAt' | 'updatedAt'>) => put<ReceptionPatient>('/reception/patients/' + id, input, token),
+  createPatient: (token: string, input: Omit<ReceptionPatient, 'id' | 'accountId'>) => post<ReceptionPatient>('/reception/patients', input, token),
+  updatePatient: (token: string, id: number, input: Omit<ReceptionPatient, 'id' | 'accountId'>) => put<ReceptionPatient>('/reception/patients/' + id, input, token),
   listDoctors: (token: string, specialtyId = '') => get<{ content: ReceptionDoctor[] }>('/doctors?' + queryString({ specialtyId, page: 0, size: 100 }), token),
   listSpecialties: (token: string) => get<ReceptionSpecialty[]>('/specialties', token),
   listServices: (token: string, specialtyId = '') => get<ReceptionService[]>('/services?' + queryString({ specialtyId }), token),
